@@ -1,0 +1,87 @@
+name: Auto update calculator sitemap
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '**.html'
+      - 'app.js'
+      - 'style.css'
+      - 'promo.js'
+      - '.github/workflows/sitemap-auto.yml'
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: sitemap-auto
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Generate sitemap
+        run: |
+          python3 - <<'PY'
+          import subprocess, pathlib, re, xml.etree.ElementTree as ET
+          from html.parser import HTMLParser
+          from xml.sax.saxutils import escape
+          base='https://gyesanbang.com/'
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+          class Meta(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.skip=False; self.canonical=None
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='meta' and (a.get('name') or '').lower() in ('robots','googlebot') and 'noindex' in (a.get('content') or '').lower(): self.skip=True
+                  if tag=='link' and 'canonical' in (a.get('rel') or '').lower().split(): self.canonical=a.get('href')
+          p=pathlib.Path('sitemap.xml')
+          old={}
+          for e in ET.parse(p).getroot():
+              loc=e.find('{*}loc'); mod=e.find('{*}lastmod')
+              if loc is not None: old[loc.text]=mod.text if mod is not None else ''
+          current={}
+          for name in git('ls-files').splitlines():
+              if not (name=='index.html' or name.endswith('/index.html')) or any(x.startswith(('.', '_')) for x in name.split('/')): continue
+              url=base+name[:-len('index.html')]
+              m=Meta(); m.feed(pathlib.Path(name).read_text(encoding='utf-8'))
+              if m.skip or (m.canonical and m.canonical not in (url,url.rstrip('/'))): continue
+              date=git('log','-1','--format=%cs','--',name)
+              current[url]=max(old.get(url,'') or '',date)
+          if not current or base not in current: raise RuntimeError('Missing homepage or empty sitemap')
+          ordered=[u for u in old if u in current]+sorted(set(current)-set(old))
+          out=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+          for u in ordered:
+              out.append('<url><loc>'+escape(u)+'</loc><lastmod>'+current[u]+'</lastmod></url>')
+          p.write_text('\n'.join(out+['</urlset>'])+'\n',encoding='utf-8')
+          print('Sitemap URLs:',len(current),'added:',len(set(current)-set(old)),'removed:',len(set(old)-set(current)))
+          PY
+      - name: Commit and request Pages rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- sitemap.xml; then
+            echo "Sitemap already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sitemap.xml
+          git commit -m "Automatically update sitemap"
+          git push origin HEAD:main
+          gh api --method POST "repos/${{ github.repository }}/pages/builds" --silent
+      - name: Verify published sitemap
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS "https://gyesanbang.com/sitemap.xml?verify=$(date +%s)" -o /tmp/live-sitemap && cmp -s sitemap.xml /tmp/live-sitemap; then
+              echo "Published sitemap verified"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Published sitemap differs from generated file"
+          exit 1
