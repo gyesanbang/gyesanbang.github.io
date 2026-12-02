@@ -56,7 +56,7 @@ jobs:
                   skipped=[]
                   for u in raw_urls:
                       if any(ord(ch)<32 for ch in u):
-                          fixed=re.sub(r'[\\x00-\\x20]+','',u)
+                          fixed=''.join(ch for ch in u if ord(ch)>32)
                           if fixed.startswith(base) and urllib.parse.urlsplit(fixed).hostname==urllib.parse.urlsplit(base).hostname:
                               corrected.append({'original':u,'corrected':fixed})
                               urls.append(fixed)
