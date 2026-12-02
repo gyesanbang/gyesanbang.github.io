@@ -1,9 +1,9 @@
 name: IndexNow
 on:
-  push:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
     branches: [main]
-    paths-ignore:
-      - ".github/workflows/onmoari-bing.yml"
   schedule:
     - cron: "41 */6 * * *"
   workflow_dispatch:
@@ -15,22 +15,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   submit:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
-      - name: Wait for Pages deployment
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for i in $(seq 1 60); do
-            result=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=${{ github.sha }}&per_page=100" --jq '[.workflow_runs[] | select(.name == "pages build and deployment")][0].conclusion // "pending"')
-            if [ "$result" = success ]; then exit 0; fi
-            sleep 15
-          done
-          exit 1
       - name: Submit changed URLs
         env:
           INDEXNOW_KEY: 024c430e24e54b43b8f9268f6b3283e4
@@ -45,13 +36,16 @@ jobs:
               return subprocess.check_output(['git', *args], text=True)
           def urls(xml):
               return {e.text.strip() for e in ET.fromstring(xml).iter() if e.tag.split('}')[-1] == 'loc' and e.text and e.text.startswith(base + '/')}
-          current = urls(open('sitemap.xml').read())
+          with urllib.request.urlopen(base + '/sitemap.xml', timeout=30) as response:
+              current = urls(response.read())
+          if not current:
+              raise RuntimeError('Live sitemap is empty')
           try:
               old = urls(git('show', 'HEAD^:sitemap.xml'))
               changed = set(git('diff', '--name-only', 'HEAD^', 'HEAD').splitlines())
           except subprocess.CalledProcessError:
               old, changed = set(), set()
-          if os.environ['EVENT_NAME'] in ('workflow_dispatch', 'schedule') or key + '.txt' in changed or '.github/workflows/indexnow.yml' in changed or changed.intersection({'app.js', 'style.css', 'promo.js'}):
+          if os.environ['EVENT_NAME'] in ('workflow_dispatch', 'schedule', 'workflow_run') or key + '.txt' in changed or '.github/workflows/indexnow.yml' in changed or changed.intersection({'app.js', 'style.css', 'promo.js'}):
               selected = current | (old - current)
           else:
               selected = current ^ old
