@@ -9,7 +9,7 @@ permissions:
 jobs:
   diagnose:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check sitemap URLs and redirects
         run: |
@@ -32,9 +32,13 @@ jobs:
           try: urls=sorted(set(collect(base+'sitemap.xml',set())))
           except Exception as e:
               print('SITEMAP_ERROR',type(e).__name__,str(e)[:150]);raise
-          # Prioritize URLs flagged as Redirect error in Search Console.
-          targets=['2026-childbirth-benefits-application.html','2026-november-ending-korean-dramas.html','2026-november-new-webtoon-recommendations.html','2026-youth-future-savings-application.html','24.html','monthly-salary-2-million-saving-plan.html','sp500-nasdaq100-etf-irp-investment.html','stock-market-sidecar-rules.html']
-          urls=[u for u in urls if any(u.endswith('/'+t) for t in targets)]
+          # Check all sitemap posts, including URLs with malformed control characters.
+          normalized=[]
+          for u in urls:
+              fixed=''.join(c for c in u if ord(c)>32)
+              if fixed!=u: print('SITEMAP_MALFORMED_URL',json.dumps({'original':u,'normalized':fixed}))
+              normalized.append(fixed)
+          urls=sorted(set(normalized))
           counts={}
           with open(__import__('os').environ['GITHUB_STEP_SUMMARY'],'a') as f:
               f.write('## Onmoari URL diagnostics\n\n| Sitemap URL | HTTP | Final URL | Canonical | Result |\n|---|---|---|---|---|\n')
@@ -58,4 +62,5 @@ jobs:
                       print('URL_DIAG',json.dumps({'url':url,'result':'error','error':type(e).__name__,'detail':str(e)[:120]}))
                       f.write('| '+url.replace('|','%7C')+' | ERROR | | | '+type(e).__name__+' |\n')
           print('URL_DIAG_SUMMARY',json.dumps({'target_count':len(urls),'checked':min(100,len(urls)),'results':counts}))
+          if counts.get('error',0) or counts.get('redirect',0) or counts.get('canonical_mismatch',0): raise SystemExit(1)
           PY
