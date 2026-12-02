@@ -9,18 +9,25 @@ permissions:
 jobs:
   diagnose:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Check sitemap URLs and redirects
         run: |
           python3 - <<'PY'
-          import urllib.request,urllib.error,urllib.parse,xml.etree.ElementTree as ET,json,time
+          import urllib.request,urllib.error,urllib.parse,xml.etree.ElementTree as ET,json,time,re,html
           base='https://onmoari.blogspot.com/'
           def fetch(url):
               req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (compatible; URLDiagnostic/1.0)'})
-              with urllib.request.urlopen(req,timeout=20) as r:
-                  body=r.read()
-                  return r.status,r.geturl(),body,r.headers
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(req,timeout=25) as r:
+                          return r.status,r.geturl(),r.read(),r.headers
+                  except urllib.error.HTTPError as e:
+                      if e.code!=429 or attempt==2: raise
+                      retry=e.headers.get('Retry-After','')
+                      delay=min(90,max(25, int(retry) if retry.isdigit() else 30*(attempt+1)))
+                      print('RATE_LIMIT_RETRY',json.dumps({'url':url,'attempt':attempt+1,'seconds':delay}),flush=True)
+                      time.sleep(delay)
           def collect(url,seen):
               if url in seen or len(seen)>30:return []
               seen.add(url)
@@ -33,20 +40,22 @@ jobs:
           except Exception as e:
               print('SITEMAP_ERROR',type(e).__name__,str(e)[:150]);raise
           # Check all sitemap posts, including URLs with malformed control characters.
+          malformed=[]
           normalized=[]
           for u in urls:
               fixed=''.join(c for c in u if ord(c)>32)
-              if fixed!=u: print('SITEMAP_MALFORMED_URL',json.dumps({'original':u,'normalized':fixed}))
+              if fixed!=u:
+                  malformed.append({'original':u,'normalized':fixed})
+                  print('SITEMAP_MALFORMED_URL',json.dumps(malformed[-1]),flush=True)
               normalized.append(fixed)
           urls=sorted(set(normalized))
           counts={}
           with open(__import__('os').environ['GITHUB_STEP_SUMMARY'],'a') as f:
               f.write('## Onmoari URL diagnostics\n\n| Sitemap URL | HTTP | Final URL | Canonical | Result |\n|---|---|---|---|---|\n')
               for url in urls[:100]:
-                  time.sleep(8)
+                  time.sleep(16)
                   try:
                       code,final,body,headers=fetch(url)
-                      import re,html
                       match=re.search(rb'<link[^>]*rel=[\x22\x27]canonical[\x22\x27][^>]*>',body,re.I)
                       if not match:match=re.search(rb'<link[^>]*href=[\x22\x27][^\x22\x27]+[\x22\x27][^>]*rel=[\x22\x27]canonical',body,re.I)
                       tag=match.group().decode('utf-8','replace') if match else ''
@@ -57,10 +66,15 @@ jobs:
                       counts[problem]=counts.get(problem,0)+1
                       print('URL_DIAG',json.dumps({'url':url,'status':code,'final':final,'canonical':canonical,'result':problem}))
                       f.write('| '+url.replace('|','%7C')+' | '+str(code)+' | '+final.replace('|','%7C')+' | '+canonical.replace('|','%7C')+' | '+problem+' |\n')
+                  except urllib.error.HTTPError as e:
+                      kind='rate_limited' if e.code==429 else 'not_found' if e.code==404 else 'http_error'
+                      counts[kind]=counts.get(kind,0)+1
+                      print('URL_DIAG',json.dumps({'url':url,'result':kind,'status':e.code}),flush=True)
+                      f.write('| '+url.replace('|','%7C')+' | '+str(e.code)+' | | | '+kind+' |\n')
                   except Exception as e:
                       counts['error']=counts.get('error',0)+1
                       print('URL_DIAG',json.dumps({'url':url,'result':'error','error':type(e).__name__,'detail':str(e)[:120]}))
                       f.write('| '+url.replace('|','%7C')+' | ERROR | | | '+type(e).__name__+' |\n')
-          print('URL_DIAG_SUMMARY',json.dumps({'target_count':len(urls),'checked':min(100,len(urls)),'results':counts}))
-          if counts.get('error',0) or counts.get('redirect',0) or counts.get('canonical_mismatch',0): raise SystemExit(1)
+          print('URL_DIAG_SUMMARY',json.dumps({'target_count':len(urls),'checked':min(100,len(urls)),'malformed':len(malformed),'results':counts}),flush=True)
+          if malformed or any(counts.get(k,0) for k in ['error','redirect','canonical_mismatch','not_found','http_error','rate_limited']): raise SystemExit(1)
           PY
