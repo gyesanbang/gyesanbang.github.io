@@ -23,7 +23,7 @@ jobs:
           GSC_CREDENTIALS: ${{ secrets.GSC_CREDENTIALS }}
         run: |
           python - <<'PY'
-          import os,json,datetime,urllib.request,xml.etree.ElementTree as ET,re,urllib.parse
+          import os,json,datetime,urllib.request,xml.etree.ElementTree as ET,re,urllib.parse,time
           from collections import Counter
           from google.oauth2 import service_account
           from googleapiclient.discovery import build
@@ -75,7 +75,7 @@ jobs:
                           status='indexed' if verdict=='PASS' else 'not_indexed' if verdict in ('FAIL','NEUTRAL') else 'unknown'
                           counts[status]+=1
                           if status!='indexed': reasons[result.get('coverageState','unknown')]+=1
-                          print('GSC_URL',json.dumps({'site':base,'url':url,'status':status,'coverage':result.get('coverageState','unknown')},ensure_ascii=True))
+                          print('GSC_URL',json.dumps({'site':base,'url':url,'status':status,'coverage':result.get('coverageState','unknown'),'page_fetch':result.get('pageFetchState'),'robots':result.get('robotsTxtState'),'google_canonical':result.get('googleCanonical'),'user_canonical':result.get('userCanonical'),'last_crawl':result.get('lastCrawlTime')},ensure_ascii=True))
                           report.append('| '+url+' | '+result.get('verdict','unknown')+' | '+result.get('coverageState','unknown')+' |')
                       except Exception as e:
                           report.append('| '+url+' | ERROR | '+type(e).__name__+' |')
@@ -87,8 +87,12 @@ jobs:
                   report.append('Index totals: '+json.dumps(aggregate,ensure_ascii=False))
                   end=datetime.date.today()-datetime.timedelta(days=3)
                   start=end-datetime.timedelta(days=6)
-                  data=api.searchanalytics().query(siteUrl=site,body={'startDate':str(start),'endDate':str(end),'rowLimit':1}).execute().get('rows',[])
-                  report.append('7-day search performance: '+json.dumps(data))
+                  try:
+                      data=api.searchanalytics().query(siteUrl=site,body={'startDate':str(start),'endDate':str(end),'rowLimit':1}).execute(num_retries=2).get('rows',[])
+                      report.append('7-day search performance: '+json.dumps(data))
+                  except Exception as e:
+                      print('GSC_PERFORMANCE_UNAVAILABLE',json.dumps({'site':base,'error':type(e).__name__}))
+                      report.append('7-day search performance unavailable: '+type(e).__name__)
                   print(base,'inspection count',min(len(urls),200))
               except Exception as e:
                   print(base,type(e).__name__,getattr(e,'status_code',''))
