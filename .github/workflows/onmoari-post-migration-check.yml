@@ -1,0 +1,75 @@
+name: Onmoari post migration verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/onmoari-post-migration-check.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify new post and published sitemap
+        run: |
+          python3 - <<'PY'
+          import urllib.request,urllib.error,xml.etree.ElementTree as ET,re,html,json,time
+          base='https://onmoari.blogspot.com'
+          old=base+'/2026/11/%09netflix-tantara-release-schedule.html'
+          new=base+'/2026/12/netflix-tantara-release-schedule.html'
+          def get(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (compatible; OnmoariMigrationCheck/1.0)'})
+              for i in range(3):
+                  try:
+                      with urllib.request.urlopen(req,timeout=20) as r:return r.status,r.geturl(),r.read()
+                  except urllib.error.HTTPError as e:
+                      if e.code!=429 or i==2:raise
+                      time.sleep(20*(i+1))
+          failures=[]
+          try:
+              code,final,body=get(new)
+              tags=re.findall(rb'<link\b[^>]*>',body,re.I)
+              canonical=''
+              for t in tags:
+                  if re.search(rb'rel\s*=\s*["\x27]canonical["\x27]',t,re.I):
+                      m=re.search(rb'href\s*=\s*["\x27]([^"\x27]+)',t,re.I)
+                      if m:canonical=html.unescape(m.group(1).decode('utf-8','replace'))
+              print('NEW_POST',json.dumps({'http':code,'final':final,'canonical':canonical}),flush=True)
+              if code!=200 or final!=new or canonical!=new:failures.append('new_post_invalid')
+          except Exception as e:
+              print('NEW_POST_ERROR',type(e).__name__,str(e)[:150],flush=True)
+              failures.append('new_post_unavailable')
+          try:
+              code,final,body=get(base+'/sitemap.xml')
+              root=ET.fromstring(body)
+              locs=[e.text.strip() for e in root.iter() if e.tag.split('}')[-1]=='loc' and e.text]
+              if root.tag.split('}')[-1]=='sitemapindex':
+                  expanded=[]
+                  for u in locs:
+                      try:
+                          _,_,b=get(u)
+                          x=ET.fromstring(b)
+                          expanded.extend(e.text.strip() for e in x.iter() if e.tag.split('}')[-1]=='loc' and e.text)
+                      except Exception as e:
+                          print('CHILD_SITEMAP_ERROR',u,type(e).__name__,flush=True)
+                          failures.append('child_sitemap_unavailable')
+                  locs=expanded
+              bad=[u for u in locs if 'netflix-tantara-release-schedule.html' in u and u!=new]
+              print('SITEMAP_MIGRATION',json.dumps({'total':len(locs),'new_present':new in locs,'obsolete_urls':bad}),flush=True)
+              if new not in locs:failures.append('new_missing_from_sitemap')
+              if bad:failures.append('obsolete_in_sitemap')
+          except Exception as e:
+              print('SITEMAP_ERROR',type(e).__name__,str(e)[:150],flush=True)
+              failures.append('sitemap_unavailable')
+          # Old URL redirect is separately tracked: Blogger may not match a URL containing %09.
+          try:
+              code,final,_=get(old)
+              print('OLD_REDIRECT',json.dumps({'http':code,'final':final,'works':final==new}),flush=True)
+          except urllib.error.HTTPError as e:
+              print('OLD_REDIRECT',json.dumps({'http':e.code,'works':False}),flush=True)
+          except Exception as e:
+              print('OLD_REDIRECT_ERROR',type(e).__name__,flush=True)
+          print('MIGRATION_RESULT',json.dumps({'failures':failures}),flush=True)
+          if failures:raise SystemExit(1)
+          PY
