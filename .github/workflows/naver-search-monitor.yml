@@ -1,0 +1,81 @@
+name: Naver search visibility
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '45 1 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/naver-search-monitor.yml']
+permissions:
+  contents: read
+concurrency:
+  group: naver-search-monitor
+  cancel-in-progress: false
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check web search results
+        env:
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import os,json,re,html,urllib.request,urllib.parse,xml.etree.ElementTree as ET
+          from collections import Counter
+          headers={'X-NCP-APIGW-API-KEY-ID':os.environ['NAVER_CLIENT_ID'],'X-NCP-APIGW-API-KEY':os.environ['NAVER_CLIENT_SECRET']}
+          if not all(headers.values()): raise SystemExit('Missing credentials')
+          def read(url):
+              with urllib.request.urlopen(url,timeout=15) as r: return r.read()
+          def collect(url,base,seen):
+              if url in seen or len(seen)>=50: return []
+              seen.add(url)
+              root=ET.fromstring(read(url))
+              locs=[e.text.strip() for e in root.iter() if e.tag.split('}')[-1]=='loc' and e.text and e.text.strip().startswith(base)]
+              return [v for u in locs for v in collect(u,base,seen)] if root.tag.split('}')[-1]=='sitemapindex' else locs
+          def norm(url):
+              p=urllib.parse.urlsplit(html.unescape(url))
+              return (p.hostname or '',p.path.rstrip('/') or '/')
+          calls=0
+          failed=False
+          for base in ['https://gyesanbang.com/','https://onmoari.blogspot.com/']:
+              counts=Counter()
+              try: urls=sorted(set(collect(base+'sitemap.xml',base,set())))
+              except Exception as e:
+                  print('SITEMAP_ERROR',base,type(e).__name__)
+                  failed=True
+                  continue
+              for url in urls[:100]:
+                  try:
+                      raw=read(url).decode('utf-8','replace')
+                      m=re.search(r'<title[^>]*>(.*?)</title>',raw,re.I|re.S)
+                      title=html.unescape(re.sub(r'<[^>]+>','',m.group(1))).strip() if m else ''
+                      if not title: raise ValueError('Missing title')
+                      status='not_found'
+                      for query in [title[:180],url]:
+                          if calls>=300:
+                              status='unchecked'
+                              break
+                          endpoint='https://naverapihub.apigw.ntruss.com/search/v1/webkr?'+urllib.parse.urlencode({'query':query,'display':100,'format':'json'})
+                          calls+=1
+                          try:
+                              with urllib.request.urlopen(urllib.request.Request(endpoint,headers=headers),timeout=20) as r: result=json.load(r)
+                          except urllib.error.HTTPError as e:
+                              if e.code in (401,403,429): raise SystemExit('API authentication or quota error: '+str(e.code))
+                              raise
+                          if any(norm(item.get('link',''))==norm(url) for item in result['items']):
+                              status='found'
+                              break
+                      counts[status]+=1
+                  except Exception as e:
+                      status='error'
+                      counts[status]+=1
+                      failed=True
+                      print('URL_ERROR',type(e).__name__,getattr(e,'code',''))
+                  print('NAVER_URL',json.dumps({'url':url,'status':status}))
+              summary={'site':base,'total':len(urls),'found':counts['found'],'not_found':counts['not_found'],'error':counts['error'],'unchecked':counts['unchecked']+max(0,len(urls)-100),'api_calls_cumulative':calls}
+              print('NAVER_SEARCH_SUMMARY',json.dumps(summary))
+              with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write(json.dumps(summary)+'\n\n')
+          if failed: raise SystemExit(1)
+          PY
