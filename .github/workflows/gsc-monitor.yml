@@ -50,8 +50,11 @@ jobs:
                       if root.tag.split('}')[-1]=='sitemapindex':
                           return [v for u in locs for v in collect(u,seen)]
                       return locs
-                  urls=sorted(set(collect(sitemap,set())))
-                  report.extend(['## '+base,'Sitemap URLs: '+str(len(urls)),'| URL | Verdict | Coverage |','|---|---|---|'])
+                  raw_urls=sorted(set(collect(sitemap,set())))
+                  urls=[u for u in raw_urls if not any(ord(ch)<32 for ch in u)]
+                  skipped=[u for u in raw_urls if any(ord(ch)<32 for ch in u)]
+                  for u in skipped: print('GSC_SKIPPED_INVALID_URL',json.dumps({'site':base,'url':u}))
+                  report.extend(['## '+base,'Sitemap URLs: '+str(len(raw_urls)),'Invalid URLs skipped: '+str(len(skipped)),'| URL | Verdict | Coverage |','|---|---|---|'])
                   counts=Counter()
                   reasons=Counter()
                   for url in urls[:200]:
@@ -68,7 +71,7 @@ jobs:
                           counts['unknown']+=1
                           failed=True
                   known=counts['indexed']+counts['not_indexed']
-                  aggregate={'site':base,'total':len(urls),'inspected':sum(counts.values()),'indexed':counts['indexed'],'not_indexed':counts['not_indexed'],'unknown':counts['unknown'],'not_checked':max(0,len(urls)-200),'rate_known':round(100*counts['indexed']/known,2) if known else None,'reasons':dict(reasons)}
+                  aggregate={'site':base,'total':len(raw_urls),'invalid_urls':len(skipped),'inspected':sum(counts.values()),'indexed':counts['indexed'],'not_indexed':counts['not_indexed'],'unknown':counts['unknown'],'not_checked':max(0,len(urls)-200)+len(skipped),'rate_known':round(100*counts['indexed']/known,2) if known else None,'reasons':dict(reasons)}
                   print('GSC_INDEX_SUMMARY',json.dumps(aggregate,ensure_ascii=True))
                   report.append('Index totals: '+json.dumps(aggregate,ensure_ascii=False))
                   end=datetime.date.today()-datetime.timedelta(days=3)
