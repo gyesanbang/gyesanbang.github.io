@@ -10,7 +10,8 @@ on:
       - '**.js'
       - '.github/workflows/maintenance.yml'
 permissions:
-  contents: read
+  contents: write
+  pages: write
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -58,5 +59,27 @@ jobs:
           import os
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write('\n'.join(report)+'\n')
           print('Audited',len(files),'files; official minimum wage',h)
-          if today.year>=2027 and re.search(r'최저시급 10,320원',pathlib.Path('app.js').read_text()): raise RuntimeError('Minimum wage text requires update')
+          p=pathlib.Path('app.js')
+          original=p.read_text()
+          # Keep future confirmed rates in a single generated year map.
+          import json
+          rates={str(y):v for y,v in verified.items() if y>=2026}
+          if rates.get('2026')!=10320 or rates.get('2027')!=10700: raise RuntimeError('Historical wage mismatch')
+          replacement="var wageYear=koreaDay.slice(0,4), statutoryWages="+json.dumps(rates,sort_keys=True,separators=(',',':'))+", statutoryWage=statutoryWages[wageYear] || statutoryWages[Object.keys(statutoryWages).sort().filter(function(y){return y<=wageYear;}).pop()];"
+          updated,n=re.subn(r"var wageYear=koreaDay\.slice\(0,4\), statutoryWage=koreaDay>='2027-01-01'\?10700:10320;|var wageYear=koreaDay\.slice\(0,4\), statutoryWages=.*?\.pop\(\)\];",lambda m:replacement,original)
+          if n!=1: raise RuntimeError('Wage config anchor mismatch')
+          p.write_text(updated)
           PY
+      - name: Validate generated JavaScript
+        run: node --check app.js
+      - name: Publish verified rate changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- app.js; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app.js
+          git commit -m "Refresh official annual minimum wage data"
+          git push origin HEAD:main
+          gh api --method POST "repos/${{ github.repository }}/pages/builds" --silent
