@@ -39,6 +39,7 @@ jobs:
           try: urls=sorted(set(collect(base+'sitemap.xml',set())))
           except Exception as e:
               print('SITEMAP_ERROR',type(e).__name__,str(e)[:150]);raise
+          # Recheck current published sitemap after the obsolete November post and redirect were removed.
           # Check all sitemap posts, including URLs with malformed control characters.
           malformed=[]
           normalized=[]
