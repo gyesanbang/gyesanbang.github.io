@@ -30,7 +30,7 @@ jobs:
           import os, json, urllib.request, urllib.parse, urllib.error, xml.etree.ElementTree as ET
           from pathlib import Path
           site = 'https://onmoari.blogspot.com/'
-          key = os.environ['BING_API_KEY']
+          key = os.environ['BING_API_KEY'].strip()
           if not key:
               raise SystemExit('BING_API_KEY missing')
           def fetch(url):
@@ -60,20 +60,45 @@ jobs:
           state = Path('onmoari-state.json')
           previous = json.loads(state.read_text()) if state.exists() else {}
           pending = sorted(u for u in current if u not in previous or previous[u] != current[u])
-          for i in range(0, len(pending), 500):
-              batch = pending[i:i+500]
-              endpoint = 'https://ssl.bing.com/webmaster/api.svc/json/SubmitUrlBatch?' + urllib.parse.urlencode({'apikey':key})
-              request = urllib.request.Request(endpoint, data=json.dumps({'siteUrl':site,'urlList':batch}).encode(), headers={'Content-Type':'application/json; charset=utf-8'})
+          def api(method, params=None, payload=None):
+              query = dict(params or {}, apikey=key)
+              endpoint = 'https://ssl.bing.com/webmaster/api.svc/json/' + method + '?' + urllib.parse.urlencode(query)
+              req = urllib.request.Request(endpoint, data=None if payload is None else json.dumps(payload).encode(), headers={'Content-Type':'application/json; charset=utf-8'})
               try:
-                  with urllib.request.urlopen(request, timeout=60) as response:
-                      result = json.loads(response.read())
-                      if response.status != 200 or 'd' not in result or result['d'] is not None:
-                          raise SystemExit('Unexpected Bing response')
+                  with urllib.request.urlopen(req, timeout=60) as response:
+                      return json.loads(response.read())['d']
               except urllib.error.HTTPError as exc:
-                  raise SystemExit('Bing HTTP status '+str(exc.code)) from None
+                  raw = exc.read(4096).decode(errors='replace')
+                  # Only report structured error codes, never raw server text or credentials.
+                  try:
+                      error = json.loads(raw)
+                      code = error.get('ErrorCode', error.get('errorCode', error.get('Code')))
+                      if isinstance(code, int):
+                          print('Bing error code:', code)
+                  except (ValueError, AttributeError):
+                      pass
+                  raise SystemExit(method + ' HTTP ' + str(exc.code)) from None
               except urllib.error.URLError:
-                  raise SystemExit('Bing connection failed') from None
+                  raise SystemExit(method + ' connection failed') from None
+          sites = api('GetUserSites')
+          matches = [s for s in sites if s.get('IsVerified') and urllib.parse.urlsplit(s.get('Url','')).hostname == 'onmoari.blogspot.com' and urllib.parse.urlsplit(s.get('Url','')).path in ('','/')]
+          if not matches:
+              raise SystemExit('No verified Onmoari root site for this API key')
+          registered = next((s['Url'] for s in matches if s['Url'].startswith('https://')), matches[0]['Url'])
+          print('Verified Onmoari site:', registered)
+          quota = api('GetUrlSubmissionQuota', {'siteUrl':registered})
+          limit = min(int(quota['DailyQuota']), int(quota.get('MonthlyQuota',quota['DailyQuota'])))
+          print('Remaining quota:', limit, 'Pending:', len(pending))
+          accepted = dict(previous)
+          for i in range(0, min(len(pending), max(0,limit)), 500):
+              batch = pending[i:min(i+500,limit)]
+              if len(batch) == 1:
+                  api('SubmitUrl', payload={'siteUrl':registered,'url':batch[0]})
+              else:
+                  api('SubmitUrlBatch', payload={'siteUrl':registered,'urlList':batch})
+              accepted.update({u:current[u] for u in batch})
               print('Submitted', len(batch), 'URLs')
+          current = {u:v for u,v in accepted.items() if u in current}
           state.write_text(json.dumps(current))
           print('New or updated URLs:', len(pending))
           PY
