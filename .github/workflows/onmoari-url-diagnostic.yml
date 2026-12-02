@@ -1,0 +1,57 @@
+name: Onmoari URL diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/onmoari-url-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check sitemap URLs and redirects
+        run: |
+          python3 - <<'PY'
+          import urllib.request,urllib.error,urllib.parse,xml.etree.ElementTree as ET,json
+          base='https://onmoari.blogspot.com/'
+          def fetch(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (compatible; URLDiagnostic/1.0)'})
+              with urllib.request.urlopen(req,timeout=20) as r:
+                  body=r.read()
+                  return r.status,r.geturl(),body,r.headers
+          def collect(url,seen):
+              if url in seen or len(seen)>30:return []
+              seen.add(url)
+              root=ET.fromstring(fetch(url)[2])
+              locs=[x.text.strip() for x in root.iter() if x.tag.split('}')[-1]=='loc' and x.text]
+              if root.tag.split('}')[-1]=='sitemapindex':
+                  return [u for x in locs for u in collect(x,seen)]
+              return locs
+          try: urls=sorted(set(collect(base+'sitemap.xml',set())))
+          except Exception as e:
+              print('SITEMAP_ERROR',type(e).__name__,str(e)[:150]);raise
+          counts={}
+          with open(__import__('os').environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('## Onmoari URL diagnostics\n\n| Sitemap URL | HTTP | Final URL | Canonical | Result |\n|---|---|---|---|---|\n')
+              for url in urls[:100]:
+                  try:
+                      code,final,body,headers=fetch(url)
+                      import re,html
+                      match=re.search(rb'<link[^>]*rel=[\x22\x27]canonical[\x22\x27][^>]*>',body,re.I)
+                      if not match:match=re.search(rb'<link[^>]*href=[\x22\x27][^\x22\x27]+[\x22\x27][^>]*rel=[\x22\x27]canonical',body,re.I)
+                      tag=match.group().decode('utf-8','replace') if match else ''
+                      c=re.search(r'href=[\x22\x27]([^\x22\x27]+)',tag,re.I)
+                      canonical=html.unescape(c.group(1)) if c else ''
+                      problem= 'redirect' if final!=url else 'canonical_mismatch' if canonical and canonical!=url else 'ok'
+                      if any(ord(ch)<32 for ch in url):problem='control_character'
+                      counts[problem]=counts.get(problem,0)+1
+                      print('URL_DIAG',json.dumps({'url':url,'status':code,'final':final,'canonical':canonical,'result':problem}))
+                      f.write('| '+url.replace('|','%7C')+' | '+str(code)+' | '+final.replace('|','%7C')+' | '+canonical.replace('|','%7C')+' | '+problem+' |\n')
+                  except Exception as e:
+                      counts['error']=counts.get('error',0)+1
+                      print('URL_DIAG',json.dumps({'url':url,'result':'error','error':type(e).__name__,'detail':str(e)[:120]}))
+                      f.write('| '+url.replace('|','%7C')+' | ERROR | | | '+type(e).__name__+' |\n')
+          print('URL_DIAG_SUMMARY',json.dumps({'sitemap_count':len(urls),'checked':min(100,len(urls)),'results':counts}))
+          PY
