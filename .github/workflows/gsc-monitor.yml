@@ -23,7 +23,7 @@ jobs:
           GSC_CREDENTIALS: ${{ secrets.GSC_CREDENTIALS }}
         run: |
           python - <<'PY'
-          import os,json,datetime,urllib.request,xml.etree.ElementTree as ET
+          import os,json,datetime,urllib.request,xml.etree.ElementTree as ET,re,urllib.parse
           from collections import Counter
           from google.oauth2 import service_account
           from googleapiclient.discovery import build
@@ -51,10 +51,21 @@ jobs:
                           return [v for u in locs for v in collect(u,seen)]
                       return locs
                   raw_urls=sorted(set(collect(sitemap,set())))
-                  urls=[u for u in raw_urls if not any(ord(ch)<32 for ch in u)]
-                  skipped=[u for u in raw_urls if any(ord(ch)<32 for ch in u)]
+                  corrected=[]
+                  urls=[]
+                  skipped=[]
+                  for u in raw_urls:
+                      if any(ord(ch)<32 for ch in u):
+                          fixed=re.sub(r'[\\x00-\\x20]+','',u)
+                          if fixed.startswith(base) and urllib.parse.urlsplit(fixed).hostname==urllib.parse.urlsplit(base).hostname:
+                              corrected.append({'original':u,'corrected':fixed})
+                              urls.append(fixed)
+                          else: skipped.append(u)
+                      else: urls.append(u)
+                  urls=sorted(set(urls))
+                  for item in corrected: print('GSC_CORRECTED_URL',json.dumps({'site':base,**item}))
                   for u in skipped: print('GSC_SKIPPED_INVALID_URL',json.dumps({'site':base,'url':u}))
-                  report.extend(['## '+base,'Sitemap URLs: '+str(len(raw_urls)),'Invalid URLs skipped: '+str(len(skipped)),'| URL | Verdict | Coverage |','|---|---|---|'])
+                  report.extend(['## '+base,'Sitemap URLs: '+str(len(raw_urls)),'Malformed URLs normalized: '+str(len(corrected)),'Invalid URLs skipped: '+str(len(skipped)),'| URL | Verdict | Coverage |','|---|---|---|'])
                   counts=Counter()
                   reasons=Counter()
                   for url in urls[:200]:
@@ -71,7 +82,7 @@ jobs:
                           counts['unknown']+=1
                           failed=True
                   known=counts['indexed']+counts['not_indexed']
-                  aggregate={'site':base,'total':len(raw_urls),'invalid_urls':len(skipped),'inspected':sum(counts.values()),'indexed':counts['indexed'],'not_indexed':counts['not_indexed'],'unknown':counts['unknown'],'not_checked':max(0,len(urls)-200)+len(skipped),'rate_known':round(100*counts['indexed']/known,2) if known else None,'reasons':dict(reasons)}
+                  aggregate={'site':base,'total':len(raw_urls),'normalized_urls':len(corrected),'invalid_urls':len(skipped),'inspected':sum(counts.values()),'indexed':counts['indexed'],'not_indexed':counts['not_indexed'],'unknown':counts['unknown'],'not_checked':max(0,len(urls)-200)+len(skipped),'rate_known':round(100*counts['indexed']/known,2) if known else None,'reasons':dict(reasons)}
                   print('GSC_INDEX_SUMMARY',json.dumps(aggregate,ensure_ascii=True))
                   report.append('Index totals: '+json.dumps(aggregate,ensure_ascii=False))
                   end=datetime.date.today()-datetime.timedelta(days=3)
