@@ -1,0 +1,62 @@
+name: Calculator maintenance audit
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 0 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '**.html'
+      - '**.js'
+      - '.github/workflows/maintenance.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: |
+          git ls-files '*.js' -z | xargs -0 -r -n 1 node --check
+      - name: Audit dated figures and official minimum wage
+        run: |
+          python3 - <<'PY'
+          import datetime, pathlib, re, subprocess, urllib.request
+          from html.parser import HTMLParser
+          from zoneinfo import ZoneInfo
+          today=datetime.datetime.now(ZoneInfo('Asia/Seoul')).date()
+          class Rows(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.rows=[]; self.row=None
+              def handle_starttag(self,t,a):
+                  if t=='tr': self.row=[]
+              def handle_data(self,d):
+                  if self.row is not None: self.row.append(d)
+              def handle_endtag(self,t):
+                  if t=='tr' and self.row is not None:
+                      self.rows.append(' '.join(self.row)); self.row=None
+          url='https://www.minimumwage.go.kr/minWage/policy/decisionMain.do'
+          req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0'})
+          with urllib.request.urlopen(req,timeout=45) as r:
+              parser=Rows(); parser.feed(r.read().decode('utf-8'))
+          verified={}
+          for row in parser.rows:
+              m=re.search(r"['’]?(\d{2})\.01\.01\s*~\s*['’]?(\d{2})\.12\.31\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)",row)
+              if not m: continue
+              y,z,h,d,mo=[int(x.replace(',','')) for x in m.groups()]
+              if y==z and h*8==d and h*209==mo: verified[2000+y]=h
+          if today.year not in verified: raise RuntimeError('Official wage table could not be verified')
+          h=verified[today.year]
+          patterns=r'최저임금|최저시급|국민연금|건강보험|장기요양|고용보험|실업급여|상한액|하한액|퇴직소득세|통상임금|근로기준법|202[0-9]년'
+          files=subprocess.check_output(['git','ls-files','*.js','*.html'],text=True).splitlines()
+          report=['# Calculator maintenance audit',f'KST date: {today}',f'Official current minimum wage: {h:,} KRW',f'Next year published: {verified.get(today.year+1,"not verified")}', '', '## Review inventory']
+          for name in files:
+              s=pathlib.Path(name).read_text(encoding='utf-8')
+              terms=sorted(set(re.findall(patterns,s)))
+              if terms: report.append('- '+name+': '+', '.join(terms))
+          import os
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write('\n'.join(report)+'\n')
+          print('Audited',len(files),'files; official minimum wage',h)
+          if today.year>=2027 and re.search(r'최저시급 10,320원',pathlib.Path('app.js').read_text()): raise RuntimeError('Minimum wage text requires update')
+          PY
