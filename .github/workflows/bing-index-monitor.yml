@@ -1,0 +1,41 @@
+name: Bing index monitoring
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '10 2 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/bing-index-monitor.yml']
+permissions:
+  contents: read
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read official Bing crawl statistics
+        env:
+          BING_API_KEY: ${{ secrets.BING_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os,json,re,urllib.request,urllib.parse,datetime
+          key=os.environ['BING_API_KEY']
+          failed=False
+          for site in ['https://gyesanbang.com/','https://onmoari.blogspot.com/']:
+              try:
+                  endpoint='https://ssl.bing.com/webmaster/api.svc/json/GetCrawlStats?'+urllib.parse.urlencode({'siteUrl':site,'apikey':key})
+                  with urllib.request.urlopen(endpoint,timeout=40) as r: rows=json.load(r)['d']
+                  def stamp(row):
+                      raw=row['Date']
+                      m=re.search(r'/Date\((-?\d+)',raw)
+                      return int(m.group(1))/1000 if m else datetime.datetime.fromisoformat(raw.replace('Z','+00:00')).timestamp()
+                  rows=sorted([x for x in rows if isinstance(x.get('InIndex'),int)],key=stamp)
+                  if not rows: raise ValueError('No index statistics')
+                  x=rows[-1]
+                  result={'site':site,'indexed_site_total':x['InIndex'],'data_date':datetime.datetime.fromtimestamp(stamp(x),datetime.timezone.utc).isoformat(),'previous_reported_total':rows[-2]['InIndex'] if len(rows)>1 else None,'crawl_errors':x.get('CrawlErrors')}
+                  print('BING_INDEX_SUMMARY',json.dumps(result))
+                  with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write(json.dumps(result)+'\n\n')
+              except Exception as e:
+                  print('BING_INDEX_UNAVAILABLE',site,type(e).__name__,getattr(e,'code',''))
+                  failed=True
+          if failed: raise SystemExit(1)
+          PY
