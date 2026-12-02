@@ -14,7 +14,7 @@ jobs:
       - name: Check sitemap URLs and redirects
         run: |
           python3 - <<'PY'
-          import urllib.request,urllib.error,urllib.parse,xml.etree.ElementTree as ET,json
+          import urllib.request,urllib.error,urllib.parse,xml.etree.ElementTree as ET,json,time
           base='https://onmoari.blogspot.com/'
           def fetch(url):
               req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (compatible; URLDiagnostic/1.0)'})
@@ -32,10 +32,14 @@ jobs:
           try: urls=sorted(set(collect(base+'sitemap.xml',set())))
           except Exception as e:
               print('SITEMAP_ERROR',type(e).__name__,str(e)[:150]);raise
+          # Prioritize URLs flagged as Redirect error in Search Console.
+          targets=['2026-childbirth-benefits-application.html','2026-november-ending-korean-dramas.html','2026-november-new-webtoon-recommendations.html','2026-youth-future-savings-application.html','24.html','monthly-salary-2-million-saving-plan.html','sp500-nasdaq100-etf-irp-investment.html','stock-market-sidecar-rules.html']
+          urls=[u for u in urls if any(u.endswith('/'+t) for t in targets)]
           counts={}
           with open(__import__('os').environ['GITHUB_STEP_SUMMARY'],'a') as f:
               f.write('## Onmoari URL diagnostics\n\n| Sitemap URL | HTTP | Final URL | Canonical | Result |\n|---|---|---|---|---|\n')
               for url in urls[:100]:
+                  time.sleep(8)
                   try:
                       code,final,body,headers=fetch(url)
                       import re,html
@@ -53,5 +57,5 @@ jobs:
                       counts['error']=counts.get('error',0)+1
                       print('URL_DIAG',json.dumps({'url':url,'result':'error','error':type(e).__name__,'detail':str(e)[:120]}))
                       f.write('| '+url.replace('|','%7C')+' | ERROR | | | '+type(e).__name__+' |\n')
-          print('URL_DIAG_SUMMARY',json.dumps({'sitemap_count':len(urls),'checked':min(100,len(urls)),'results':counts}))
+          print('URL_DIAG_SUMMARY',json.dumps({'target_count':len(urls),'checked':min(100,len(urls)),'results':counts}))
           PY
