@@ -1,0 +1,63 @@
+name: IndexNow
+on:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+jobs:
+  submit:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+      - name: Submit changed URLs
+        env:
+          INDEXNOW_KEY: 024c430e24e54b43b8f9268f6b3283e4
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import os, json, subprocess, urllib.request, urllib.error, xml.etree.ElementTree as ET
+          host = 'gyesanbang.com'
+          base = 'https://' + host
+          key = os.environ['INDEXNOW_KEY']
+          def git(*args):
+              return subprocess.check_output(['git', *args], text=True)
+          def urls(xml):
+              return {e.text.strip() for e in ET.fromstring(xml).iter() if e.tag.split('}')[-1] == 'loc' and e.text and e.text.startswith(base + '/')}
+          current = urls(open('sitemap.xml').read())
+          try:
+              old = urls(git('show', 'HEAD^:sitemap.xml'))
+              changed = set(git('diff', '--name-only', 'HEAD^', 'HEAD').splitlines())
+          except subprocess.CalledProcessError:
+              old, changed = set(), set()
+          if os.environ['EVENT_NAME'] == 'workflow_dispatch' or key + '.txt' in changed or '.github/workflows/indexnow.yml' in changed or changed.intersection({'app.js', 'style.css', 'promo.js'}):
+              selected = current | (old - current)
+          else:
+              selected = current ^ old
+              for url in current | old:
+                  path = url[len(base)+1:]
+                  if path.endswith('/') or not path:
+                      path += 'index.html'
+                  if path in changed:
+                      selected.add(url)
+          if not selected:
+              print('No changed URLs')
+              raise SystemExit(0)
+          with urllib.request.urlopen(base + '/' + key + '.txt', timeout=30) as response:
+              if response.read().decode().strip() != key:
+                  raise RuntimeError('Verification key mismatch')
+          for i in range(0, len(selected), 10000):
+              payload = json.dumps({'host':host,'key':key,'keyLocation':base+'/'+key+'.txt','urlList':sorted(selected)[i:i+10000]}).encode()
+              request = urllib.request.Request('https://api.indexnow.org/indexnow', data=payload, headers={'Content-Type':'application/json; charset=utf-8','User-Agent':'Gyesanbang-IndexNow/1.0'})
+              with urllib.request.urlopen(request, timeout=60) as response:
+                  print('IndexNow HTTP', response.status, 'URLs:', len(json.loads(payload)['urlList']))
+          PY
