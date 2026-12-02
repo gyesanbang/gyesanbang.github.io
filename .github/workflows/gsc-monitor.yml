@@ -15,6 +15,7 @@ concurrency:
 jobs:
   monitor:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Install Google API client
         run: python -m pip install google-api-python-client google-auth
@@ -23,7 +24,8 @@ jobs:
           GSC_CREDENTIALS: ${{ secrets.GSC_CREDENTIALS }}
         run: |
           python - <<'PY'
-          import os,json,datetime,urllib.request,xml.etree.ElementTree as ET,re,urllib.parse,time
+          import os,json,datetime,urllib.request,xml.etree.ElementTree as ET,re,urllib.parse,socket
+          socket.setdefaulttimeout(25)
           from collections import Counter
           from google.oauth2 import service_account
           from googleapiclient.discovery import build
@@ -88,7 +90,7 @@ jobs:
                   end=datetime.date.today()-datetime.timedelta(days=3)
                   start=end-datetime.timedelta(days=6)
                   try:
-                      data=api.searchanalytics().query(siteUrl=site,body={'startDate':str(start),'endDate':str(end),'rowLimit':1}).execute(num_retries=2).get('rows',[])
+                      data=api.searchanalytics().query(siteUrl=site,body={'startDate':str(start),'endDate':str(end),'rowLimit':1}).execute(num_retries=0).get('rows',[])
                       report.append('7-day search performance: '+json.dumps(data))
                   except Exception as e:
                       print('GSC_PERFORMANCE_UNAVAILABLE',json.dumps({'site':base,'error':type(e).__name__}))
