@@ -36,7 +36,12 @@ jobs:
                   if t=='link' and a.get('rel')=='canonical': self.canonical=a.get('href')
           def fetch(url):
               req=urllib.request.Request(url,headers={'User-Agent':'Gyesanbang-QualityAudit/1.0'})
-              with urllib.request.urlopen(req,timeout=25) as r: return r.read(),r.geturl()
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(req,timeout=15) as r: return r.read(),r.geturl()
+                  except Exception:
+                      if attempt==2: raise
+                      time.sleep(2*(attempt+1))
           xml,_=fetch('https://gyesanbang.com/sitemap.xml')
           urls=[e.text for e in ET.fromstring(xml).iter() if e.tag.endswith('}loc')]
           if not urls or any(not u.startswith('https://gyesanbang.com/') for u in urls): raise RuntimeError('Invalid sitemap')
@@ -56,6 +61,8 @@ jobs:
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
               f.write('## Live SEO and HTTP audit\n|URL|Seconds|Result|\n|---|---:|---|\n')
               for u,t,m,b in results: f.write(f'|{u}|{t}|{m}|\n')
+          for u,t,m,b in results:
+              if m!='OK': print('QUALITY_ISSUE',repr(u),m,'unavailable='+str(b),flush=True)
           print('Checked',len(results),'URLs; warnings',sum(m!='OK' for u,t,m,b in results))
           if any(b for u,t,m,b in results): raise RuntimeError('Live page unavailable')
           PY
