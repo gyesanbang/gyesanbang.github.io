@@ -76,5 +76,9 @@ jobs:
                       print('URL_DIAG',json.dumps({'url':url,'result':'error','error':type(e).__name__,'detail':str(e)[:120]}))
                       f.write('| '+url.replace('|','%7C')+' | ERROR | | | '+type(e).__name__+' |\n')
           print('URL_DIAG_SUMMARY',json.dumps({'target_count':len(urls),'checked':min(100,len(urls)),'malformed':len(malformed),'results':counts}),flush=True)
-          if malformed or any(counts.get(k,0) for k in ['error','redirect','canonical_mismatch','not_found','http_error','rate_limited']): raise SystemExit(1)
+          # HTTP 429 is a temporary platform throttle, not proof that a post is broken.
+          # Preserve visibility of unverified URLs without falsely marking them healthy.
+          if counts.get('rate_limited',0):
+              print('URL_DIAG_INCONCLUSIVE',json.dumps({'reason':'Blogger HTTP 429','count':counts['rate_limited']}),flush=True)
+          if malformed or any(counts.get(k,0) for k in ['error','redirect','canonical_mismatch','not_found','http_error']): raise SystemExit(1)
           PY
