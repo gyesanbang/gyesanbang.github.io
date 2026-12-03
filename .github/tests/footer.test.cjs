@@ -28,3 +28,14 @@ test('footer information does not depend on calculator JavaScript and the direct
  assert.match(h,/<details id="tool-catalog"/);
  assert.match(read('app.js'),/form\.hidden=false/);
 });
+test('footer anchors use theme-aware high contrast, including hover and dark mode baseline',()=>{
+ const css=read('style.css');
+ assert.match(css,/\.footer-links a,\.footer-links a:hover\{[^}]*min-height:44px;[^}]*color:var\(--ink\)/);
+ assert.match(css,/#about \.lead\{color:var\(--ink\)\}/);
+ assert.match(css,/\.btns \.gray\{background:var\(--soft\);color:var\(--ink\)/);
+ for(const m of read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)){
+  const s=read(new URL(m[1]).pathname.slice(1)+'index.html');
+  assert.match(s,/style\.css\?v=20261204-contrast/);
+  assert.doesNotMatch(s,/<p class="crumb">[^\n]*&gt;\s*&gt;/);
+ }
+});
