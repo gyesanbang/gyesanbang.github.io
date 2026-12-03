@@ -104,3 +104,19 @@ test('loan compares longer terms without changing principal, rate, repayment kin
  assert.equal(f.moneyChange(60000,60000),'변화 없음');
  assert.equal(f.moneyChange(1060000,560000),'500000원 감소');
 });
+
+test('example labels reflect the original working and borrowing assumptions',()=>{
+ const wage=vm.runInNewContext(excerpt('function wageExample(','function textEl(')+';wageExample');
+ assert.equal(wage(1,10320,8,5,true,10320),true);
+ assert.equal(wage(2,2156880,8,5,true,10320),true);
+ assert.equal(wage(1,10500,8,5,true,10320),false);
+ assert.equal(wage(1,10320,8,5,false,10320),false);
+ const loan=vm.runInNewContext(excerpt('function loanCases(','function loanCompare(')+';({isLoanExample,loanCaseRows,loanCases})',{f:n=>Math.round(n)+'원'});
+ const v={p:100000000,r:4.5,y:20,kind:1};
+ assert.equal(loan.isLoanExample(v),true);
+ assert.equal(loan.isLoanExample({...v,r:3}),false);
+ const view=loan.loanCaseRows(loan.loanCases({p:12000000,r:6,y:1})[2],2,1050000);
+ assert.equal(view.values[3][1],'1개월');
+ assert.equal(view.values[2][1],'720000원');
+ assert.equal(view.detail,'첫 12회차 · 최대 11010000원 초과');
+});
