@@ -167,3 +167,82 @@ test('proration rejects 0 or impossible days, while allowing no paid days',()=>{
  assert.equal(f({sal:2500000,md:0,wd:0}).rows.length,0);
  assert.equal(f({sal:2500000,md:30,wd:31}).rows.length,0);
 });
+
+function crossToolAudit(){
+ const block=excerpt('var ruleSources=','var REL=');
+ const defs=excerpt('function P(i,c,n)','function sev(v)');
+ const sev=excerpt('function sev(v)','var ruleSources=');
+ const loan=excerpt('function loanCases(','function loanBudgetInfo(');
+ const fx=excerpt('function fxValues(','async function fxLoad(');
+ return vm.runInNewContext(defs+sev+block+loan+fx+';({L,annualRule,annualPeriod,jobBenefitRule,uiLimits,overtimeRule,generalInputIssue,fxValues,ecbRate})',
+  {f:n=>Math.round(n).toLocaleString('ko-KR')+'원',statutoryWage:10320,wageYear:'2026',koreaDay:'2026-12-04',wageText:n=>String(n)});
+}
+test('annual leave distinguishes last day of exactly one year, attendance, and 15-hour eligibility',()=>{
+ const {annualRule:f,annualPeriod:p}=crossToolAudit(), dt=s=>new Date(s+'T00:00:00');
+ const v={start:dt('2025-01-01'),end:dt('2025-12-31'),sz:1,week:1,att:1,full:11};
+ assert.match(f(v).big,/11일/);
+ assert.match(f({...v,end:dt('2026-01-01')}).big,/15일/);
+ assert.match(f({...v,end:dt('2026-01-01'),att:0}).big,/출근율/);
+ assert.match(f({...v,end:dt('2026-01-01'),att:2,full:7}).big,/7일/);
+ assert.match(f({...v,week:0}).big,/대상 아님/);
+ assert.match(f({...v,full:12}).big,/0~11/);
+ assert.equal(p(dt('2025-01-31'),dt('2025-02-28')),0);
+ assert.equal(p(dt('2025-01-31'),dt('2025-03-01')),1);
+});
+test('job benefit applies verified hours and year and never silently inverts an entered range',()=>{
+ const {jobBenefitRule:f}=crossToolAudit(),v={uy:2026,uh:4,avg:50000,age:0,ins:0};
+ assert.match(f(v).big,/3,962,880원/);
+ assert.match(f({...v,uh:8}).big,/7,925,760원/);
+ assert.match(f({...v,uy:2025,avg:200000}).big,/7,920,000원/);
+ assert.match(f({...v,uy:0,cap:NaN,floor:NaN}).big,/확인/);
+ assert.match(f({...v,uy:0,cap:50000,floor:60000}).big,/확인/);
+});
+test('overtime shows premium-only separately and applies night premium to overlapping hours',()=>{
+ const {overtimeRule:f}=crossToolAudit();
+ const r=f({w:10000,sz:1,ot:2,nt:1,h8:0,h9:0});
+ assert.match(r.big,/35,000원/);
+ assert.equal(r.rows.at(-1)[1],'15,000원');
+ assert.ok(f({w:10000,sz:1,ot:-1,nt:1,h8:0,h9:0}).rows.length===0);
+});
+test('FX rejects missing or negative inputs and only accepts dated exact-pair observations',()=>{
+ const {fxValues:f,ecbRate:e}=crossToolAudit();
+ const r=f(1400,1000,1.75,1.75);
+ assert.equal(r.buyTotal,1424500);assert.equal(r.sellTotal,1375500);assert.equal(r.spread,49000);
+ assert.equal(f(NaN,1000,1.75,1.75),null);assert.equal(f(1400,1000,1.75,101),null);
+ assert.equal(e([{base:'EUR',quote:'KRW',date:'2026-12-04',rate:1400}]),null);
+ assert.equal(e([{base:'USD',quote:'KRW',date:'',rate:1400}]),null);
+ assert.equal(e([{base:'USD',quote:'KRW',date:'2026-12-04',rate:1400}]).date,'2026-12-04');
+});
+test('all generic calculators avoid throwing, showing NaN or Infinity on ordinary defaults and input mutations',()=>{
+ const {L,generalInputIssue:check}=crossToolAudit();
+ for(const c of L.filter(x=>typeof x.fn==='function')){
+  const v=Object.fromEntries(c.fields.map(([k,,d])=>[k,Array.isArray(d)?d[0][0]:typeof d==='string'?new Date(d+'T00:00:00'):d]));
+  function output(inputs){
+   const err=check(c,inputs),x=err?{big:err,rows:[]}:c.fn(inputs);
+   assert.equal(typeof x.big,'string',c.id);
+   assert.doesNotMatch(JSON.stringify(x.big)+JSON.stringify(x.rows),/NaN|Infinity|undefined|∞|Invalid Date/,c.id);
+  }
+  output(v);
+  for(const [k,,d] of c.fields){
+   const changes=typeof d==='string'?[new Date(NaN)]:Array.isArray(d)?[0,NaN]:[0,NaN,-1,1e15];
+   for(const a of changes)output({...v,[k]:a});
+  }
+ }
+});
+
+test('pending FX response cannot overwrite a manual rate and a failed fetch cannot show a dummy quote',async()=>{
+ const el={},handlers={};
+ const $=id=>el[id]??(el[id]={value:'',textContent:'',innerHTML:'',disabled:false,addEventListener(t,fn){handlers[id]=fn}});
+ let pending, endpoint;
+ const ctx=vm.createContext({$,fetch:(u)=>{endpoint=u;return new Promise((resolve,reject)=>pending={resolve,reject})},AbortController,setTimeout,clearTimeout,usableNumber:(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b,f:n=>String(n)+'원'});
+ vm.runInContext(excerpt('var FXL=false','build();'),ctx);
+ const first=ctx.fxLoad();
+ assert.match(endpoint,/providers=ecb/);
+ $('x_r').value='1350';handlers.x_r();
+ pending.resolve({ok:true,json:async()=>[{base:'USD',quote:'KRW',rate:1400,date:'2026-12-04'}]});
+ await first;
+ assert.equal($('x_r').value,'1350');assert.match($('xst').textContent,/직접 입력/);
+ $('x_r').value='';handlers.x_r();
+ const second=ctx.fxLoad();pending.reject(Error('unavailable'));await second;
+ assert.equal($('x_r').value,'');assert.match($('xres').textContent,/입력하면/);
+});

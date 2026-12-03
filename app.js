@@ -168,8 +168,72 @@ function proratedRule(v){
   return badRule('월 기준 일수와 지급 대상 일수를 확인해 주세요');
  return{big:'일할 급여 '+f(v.sal/v.md*v.wd),rows:[['1일 급여',f(v.sal/v.md)],['지급 대상 일수',v.wd+'일 / '+v.md+'일']]};
 }
+function annualPeriod(start,end){
+ var m=(end.getFullYear()-start.getFullYear())*12+end.getMonth()-start.getMonth();
+ // If there is no matching date in a month, the period expires on that month's last day.
+ var y=start.getFullYear(),mo=start.getMonth()+m,d=start.getDate();
+ var trigger=d>new Date(y,mo+1,0).getDate()?new Date(y,mo+1,1):new Date(y,mo,d);
+ return m-(end<trigger?1:0);
+}
+function annualRule(v){
+ var s=v.start,e=v.end;
+ if(!Number.isFinite(+s)||!Number.isFinite(+e)||e<s)return badRule('입사일과 기준일을 확인해 주세요');
+ var m=annualPeriod(s,e),y=Math.floor(m/12),period=y+'년 '+(m%12)+'개월';
+ if(!v.sz||!v.week)return{big:'이 계산의 법정 연차 적용 대상 아님',rows:[['근속 기간',period]],warn:!v.sz?'상시근로자 5인 미만 기준이에요. 계약서에 별도 휴가가 있으면 따로 확인하세요.':'4주 평균 주 소정근로시간이 15시간 미만이면 근로기준법의 연차 조항이 적용되지 않아요.'};
+ if(y>=1&&v.att===0)return{big:'직전 1년 출근율을 선택해 주세요',rows:[['근속 기간',period]],warn:'80% 기준에 따라 연차 산정 방식이 달라요.'};
+ if(y>=1&&v.att===1){
+  var days=Math.min(25,15+Math.floor((y-1)/2));
+  return {big:'가장 최근 입사 기념일에 발생한 연차 '+days+'일',rows:[['근속 기간',period],['직전 1년 출근율','80% 이상']],warn:'입사일 기준이며, 앞서 생긴 연차나 사용한 일수를 합산한 잔여 연차가 아니에요.'};
+ }
+ var max=y>=1?12:Math.min(11,m);
+ if(v.full===-1)return {big:'개근한 달 수를 입력해 주세요',rows:[['근속 기간',period],['입력 가능한 개근 달 수','0~'+max+'개월']],warn:y>=1?'80% 미만일 때는 직전 1년 중 개근한 달마다 1일로 계산해요.':'1년 미만은 개근으로 월 단위 발생 조건을 채운 달만 계산해요.'};
+ if(!Number.isInteger(v.full)||v.full<0||v.full>max)return badRule('개근 달 수는 0~'+max+'개월로 입력해 주세요');
+ return{big:'해당 기간에 발생한 연차 '+v.full+'일',rows:[['근속 기간',period],['개근 달 수',v.full+'개월']],warn:'개근한 달에 대한 발생 일수예요. 이전 발생분과 사용·소멸 여부는 따로 확인하세요.'};
+}
+function uiLimits(year,hours){
+ if(!Number.isInteger(hours)||hours<1||hours>8)return null;
+ if(year===2025)return {cap:66000,floor:8024*hours};
+ if(year===2026)return {cap:68100,floor:8256*hours};
+ return null;
+}
+function jobBenefitRule(v){
+ if(!usableNumber(v.avg,1,1e12))return badRule('1일 평균임금을 확인해 주세요');
+ var A=[120,150,180,210,240],B=[120,180,210,240,270],dd=(v.age?B:A)[v.ins],k=uiLimits(v.uy,v.uh);
+ var cap=k?k.cap:v.cap,floor=k?k.floor:v.floor;
+ if(!dd||!usableNumber(cap,1,1e12)||!usableNumber(floor,0,cap))return badRule('공식 1일 상한·하한을 확인해 주세요');
+ var day=Math.min(cap,Math.max(floor,v.avg*.6));
+ return {big:'예상 구직급여 '+f(day*dd),rows:[['수치 기준',k?v.uy+'년 이직 · 1일 '+v.uh+'시간':'직접 입력한 상·하한'],['적용 하한 / 상한',f(floor)+' / '+f(cap)],['1일 구직급여',f(day)],['소정급여일수',dd+'일']],warn:'고용보험 수급자격을 인정받았다는 가정이에요. 1일 소정근로시간은 최종 이직 사업장의 인정 시간을 넣으세요.'};
+}
+function overtimeRule(v){
+ if(!usableNumber(v.w,1,1e12)||!['ot','nt','h8','h9'].every(function(k){return usableNumber(v[k],0,744)}))
+  return badRule('통상시급과 근로시간을 확인해 주세요');
+ var basic=v.w*(v.ot+v.h8+v.h9),extra=v.sz?v.w*(v.ot*.5+v.nt*.5+v.h8*.5+v.h9):0;
+ return{big:'기본임금 포함 '+f(basic+extra),rows:[['연장·휴일 시간의 기본임금',f(basic)],['연장근로 가산',f(v.sz?v.w*v.ot*.5:0)],['야간근로 가산',f(v.sz?v.w*v.nt*.5:0)],['휴일근로 가산',f(v.sz?v.w*(v.h8*.5+v.h9):0)],['가산분만 합계',f(extra)]],warn:v.sz?'야간 칸은 가산분만 계산하고, 평일 연장 칸과 휴일 칸에 같은 시간을 중복 입력하지 않아요.':'이 계산은 근로기준법 제56조 일반 가산을 적용하지 않는 경우예요. 단시간근로자 초과근로·계약에 따른 가산은 별도 확인하세요.'};
+}
+function generalInputIssue(c,v){
+ var optional=c.id==='sev1'?(v.pm===1?['p3','pd']:['a1','a2','a3','d1','d2','d3']).concat(['bonus','leave','ord']):c.id==='annual'?['full']:c.id==='ui'?['cap','floor']:[];
+ var negativeReturn=['comp','dc'].includes(c.id);
+ for(var field of c.fields){
+  var key=field[0],val=v[key];if(optional.includes(key))continue;
+  if(typeof field[2]==='string'){if(!Number.isFinite(+val))return '날짜를 확인해 주세요';continue}
+  if(Array.isArray(field[2])){if(!field[2].some(function(p){return p[0]===val}))return '선택한 항목을 확인해 주세요';continue}
+  var min=negativeReturn&&key==='r'?-100:0;
+  if(!Number.isFinite(val)||val<min||val>1e12)return '빈칸 또는 입력 범위를 확인해 주세요';
+ }
+ if((c.id==='comp'||c.id==='dc')&&(v.r>100||!usableNumber(v.y??v.yrs,1/12,100)))return '기간과 수익률 범위를 확인해 주세요';
+ if(c.id==='rate'&&(!Number.isInteger(v.mo)||v.mo<1||v.mo>1200||v.r>100||v.tax>100))return '개월 수·금리·세율을 확인해 주세요';
+ if(c.id==='gold'&&(v.b>100||v.s>100))return '가산율과 차감율은 0~100%로 입력해 주세요';
+ if(c.id==='leave'&&!usableNumber(v.hd,0.01,24))return '1일 소정근로시간을 확인해 주세요';
+ if(c.id==='late'&&(!Number.isInteger(v.days)||v.rate>100))return '지연일수와 이자율을 확인해 주세요';
+ if(c.id==='sevtax'&&!usableNumber(v.y,0.01,100))return '근속연수를 확인해 주세요';
+ return '';
+}
+
 var ruleNames={dismiss:'해고예고수당 계산기',ordinary:'통상임금 계산기',mat:'출산전후휴가 급여 계산기',ins4:'4대보험료 계산기',daily:'급여 일할 계산'};
 var ruleAttrs={
+ annual:{basis:'근로기준법 제18조·제60조 · 2026.12.04 확인',links:[['근로기준법 연차 기준','https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1027161139'],['고용노동부 1년 계약 연차 해석','https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=13052'],['법제처 80% 미만 개근 기준','https://law.go.kr/expcInfoP.do?expcSeq=338795']]},
+ ui:{basis:'2025·2026년 이직자 일반 근로자 기준 · 2026.12.04 확인',links:[['고용노동부 연도·근로시간별 기준','https://1350.moel.go.kr/rtmview.do?id=1000324861']]},
+ ot:{basis:'근로기준법 제56조 · 2026.12.04 확인',links:[['고용노동부 연장·야간·휴일 안내','https://1350.moel.go.kr/rtmview.do?id=1000321957']]},
  dismiss:{basis:'근로기준법 제26조 · 2026.12.04 확인',links:[['근로기준법 제26조',ruleSources.labor],['고용노동부 해고예고 안내','https://moel.go.kr/faq/faqView.do?seqRepeat=58']]},
  ordinary:{basis:'대법원 2024.12.19 전원합의체 및 2025.02.06 개정 지침 · 2026.12.04 확인',links:[['대법원 판결',ruleSources.court],['고용노동부 통상임금 지침',ruleSources.ordinary]]},
  mat:{basis:'근로기준법 제74조·고용보험법 기준 · 2026.12.04 확인',links:[['고용24 출산전후휴가 안내',ruleSources.maternity]]},
@@ -183,15 +247,9 @@ function ruleBasis(id){
 
 var L=[P('wage',0,'임금 계산기 (시급·월급)'),P('holiday',0,'주휴수당 계산기'),
 D('ordinary',0,ruleNames.ordinary,[['pay','월 통상임금',2500000,'원'],['hrs','월 통상임금 산정 기준시간',209,'시간'],['day','1일 소정근로시간',8,'시간']],ordinaryRule,'월 통상임금과 적용되는 시간 수를 넣으세요. 이 도구는 수당이 통상임금에 해당하는지 자동으로 판단하지 않아요.',null,null,[['어떤 임금을 입력하나요?','2024년 12월 19일 대법원 전원합의체는 통상임금 판단에서 고정성을 제외했어요. 소정근로의 대가로 정기적·일률적으로 지급하기로 한 임금인지 확인해야 해요. 예를 들어 정기상여금에 재직조건이 붙었다는 이유만으로 제외하면 안 돼요.'],['계산 방법','월 통상임금 ÷ 월 산정 기준시간 = 통상시급. 통상시급 × 본인의 1일 소정근로시간 = 1일 통상임금. 예를 들어 월 250만원, 209시간, 하루 8시간이면 통상시급 약 11,962원, 1일 약 95,694원이에요.']]),
-D("ot",0,"연장·야간·휴일수당",[["w", "통상시급", statutoryWage, "원"], ["sz", "사업장 규모", [[1, "상시근로자 5인 이상"], [0, "5인 미만 (가산수당 없음)"]]], ["ot", "연장근로 시간", 10, "시간"], ["nt", "야간근로 시간 (오후 10시~오전 6시)", 0, "시간"], ["h8", "휴일근로 8시간 이내", 0, "시간"], ["h9", "휴일근로 8시간 초과", 0, "시간"]],function(v){var k=+v.sz,a=v.w*v.ot*(k?1.5:1),b=k?v.w*v.nt*0.5:0,c=v.w*(v.h8*(k?1.5:1)+v.h9*(k?2:1)),t=a+b+c;return{big:'수당 합계 '+f(t),rows:[['연장근로수당',f(a)],['야간근로 가산수당',f(b)],['휴일근로수당',f(c)],['적용 통상시급',f(v.w)]],warn:k?'':'5인 미만 사업장은 가산 없이 해당 시간의 통상임금만 계산했어요.'}},"연장근로는 통상임금의 50%를 더해 1.5배, 오후 10시~오전 6시 야간근로는 50%를 더 얹어요(근로기준법 제56조). 연장과 야간이 겹치면 가산분이 더해져 2배가 돼요.",null,"<h3>계산 방법</h3><p>연장근로수당 = 통상시급 × 연장시간 × 1.5<br>야간근로 가산수당 = 통상시급 × 야간시간 × 0.5<br>휴일근로수당 = 통상시급 × (8시간 이내 × 1.5 + 8시간 초과 × 2)</p><h3>계산 예시</h3><p>통상시급 "+wageText(statutoryWage)+"원, 연장 10시간 → "+wageText(statutoryWage)+" × 10 × 1.5 = "+wageText(statutoryWage*15)+"원</p>",[["연장·야간·휴일수당이란", "법정근로시간(1일 8시간, 1주 40시간)을 넘겨 일하는 연장근로, 오후 10시부터 오전 6시 사이의 야간근로, 휴일에 일하는 휴일근로에는 통상임금에 가산해서 수당을 줘요(근로기준법 제56조). 연장과 야간이 겹치는 시간은 각각의 가산이 더해져요."], ["계산기 사용 팁", "야간근로 칸에는 야간에 일한 시간만 적으세요. 그 시간이 연장근로이기도 하면 연장근로 칸에도 따로 적어야 가산이 겹쳐 계산돼요. 그리고 야간·휴일 시간에 대한 기본 임금은 이미 월급에 들어 있는지 계약서로 확인하세요."], ["5인 미만 사업장은?", "상시근로자 5인 미만 사업장에는 연장·야간·휴일근로의 가산수당 규정이 적용되지 않아요. 그래서 이 계산기에서 5인 미만을 고르면 가산 없이 시간 수만큼의 통상임금만 계산해요. 단, 이 경우에도 실제로 일한 시간의 임금은 줘야 해요."]]),
+D('ot',0,'연장·야간·휴일수당',[['w','통상시급',statutoryWage,'원'],['sz','사업장 규모',[[1,'상시근로자 5인 이상'],[0,'상시근로자 5인 미만']]],['ot','휴일을 뺀 연장근로 시간',10,'시간'],['nt','전체 야간근로 시간 (22시~06시)',0,'시간'],['h8','휴일별 첫 8시간을 합한 시간',0,'시간'],['h9','휴일별 8시간 초과분을 합한 시간',0,'시간']],overtimeRule,'급여명세서에 기본임금이 이미 있다면 가산분만 비교하세요. 야간 시간은 연장·휴일과 겹쳐도 넣지만 같은 시간을 연장과 휴일에 중복 입력하지 않아요.',null,null,[['연장과 야간이 겹친다면','통상시급 1만원에 휴일이 아닌 연장 2시간, 그중 야간 1시간이면 기본임금 2만원과 연장 가산 1만원, 야간 가산 5천원을 합쳐 3만 5천원이에요. 가산분만 보면 1만 5천원이에요.'],['휴일근로 시간은 날짜별로 나눠요','휴일마다 첫 8시간과 초과시간을 나눈 뒤 각각 합산하세요. 상시 5인 이상 사업장 일반 근로자 기준으로 첫 8시간은 50%, 초과는 100%를 가산해요.']]),
 D("leave",0,"연차미사용수당",[["w", "통상시급", statutoryWage, "원"], ["hd", "1일 소정근로시간", 8, "시간"], ["dy", "미사용 연차 일수", 5, "일"]],function(v){var d=v.w*v.hd;return{big:'연차미사용수당 '+f(d*v.dy),rows:[['1일 통상임금',f(d)],['미사용 일수',v.dy+'일']]}},"사용하지 못한 연차휴가는 일수만큼 통상임금(또는 취업규칙에 정한 평균임금)으로 정산해요(근로기준법 제60조).",null,"<h3>계산 방법</h3><p>연차미사용수당 = 1일 통상임금 × 미사용 연차 일수</p><h3>계산 예시</h3><p>통상시급 "+wageText(statutoryWage)+"원, 8시간, 5일 → "+wageText(statutoryWage*8)+" × 5 = "+wageText(statutoryWage*40)+"원</p>",[["연차미사용수당이란", "근로자가 연차휴가를 쓰지 못한 채 휴가 사용 기간이 끝나거나 퇴사하면, 쓰지 못한 연차 일수만큼 돈으로 줘야 해요. 보통 통상임금으로 계산하고, 취업규칙에 정하면 평균임금으로 줄 수도 있어요."], ["받지 못하는 경우", "회사가 정해진 절차로 연차 사용을 권고했는데도 근로자가 쓰지 않았다면 수당 지급 의무가 없어질 수 있어요(근로기준법 제61조). 그리고 연차는 근속 1년 미만이거나 5인 미만 사업장이면 적용이 다를 수 있으니 계약서와 사업장 규모를 확인하세요."]]),
-D("annual",0,"연차 발생일수 계산기",[["start", "입사일", "2024-03-04"], ["end", "연차를 확인할 날짜", "2026-12-31"], ["sz", "사업장 규모", [[1, "상시근로자 5인 이상"], [0, "5인 미만 (연차 규정 적용 제외)"]]]],function(v){var s=v.start,e=v.end;if(isNaN(s)||isNaN(e)||e<s)return{big:'입사일과 기준일을 확인해 주세요',rows:[]};
-var ds=function(d){return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate()};
-var m=(e.getFullYear()-s.getFullYear())*12+e.getMonth()-s.getMonth()-(e.getDate()<s.getDate()?1:0),y=Math.floor(m/12);
-if(!+v.sz)return{big:'연차 규정 적용 제외',rows:[['사업장','상시근로자 5인 미만'],['근속기간',y+'년 '+(m%12)+'개월']],warn:'상시근로자 5인 미만 사업장에는 연차휴가 규정이 적용되지 않아요. 계약서나 취업규칙에 따로 정했다면 그 내용을 따라요.'};
-var d=y<1?Math.min(11,m):Math.min(25,15+Math.floor((y-1)/2));
-var nd=Math.min(25,15+Math.floor(y/2)),ann=new Date(s.getFullYear()+y+1,s.getMonth(),s.getDate());
-return{big:(y<1?'현재까지 발생한 연차 ':'연차 ')+d+'일',rows:[['근속기간',y+'년 '+(m%12)+'개월'],['발생 연차',d+'일'],['다음 기념일('+(y+1)+'년차)',ds(ann)],['그날 발생하는 연차',nd+'일']],warn:y<1?'입사 1년 미만은 1개월 개근할 때마다 1일씩 생기고 최대 11일이에요.':'직전 1년 출근율이 80% 이상일 때 기준이에요.'}},"1년 이상 일하고 출근율이 80% 이상이면 15일, 3년 이상부터는 2년마다 1일이 더해져 최대 25일까지 늘어나요(근로기준법 제60조).",null,"<h3>계산 방법</h3><p>1년 미만: 1개월 개근마다 1일 (최대 11일)<br>1년 이상: 15일 + 3년 이상 근속 시 매 2년마다 1일 가산 (최대 25일)</p><h3>계산 예시</h3><p>입사 3년차 → 16일, 5년차 → 17일</p>",[["연차휴가가 생기는 기준", "입사 후 1년 동안은 한 달을 개근할 때마다 연차가 하루씩 생겨서 최대 11일까지 쌓여요. 1년이 지나 출근율이 80% 이상이면 15일이 생기고, 3년 이상 일했다면 근속 2년마다 하루씩 더해져 최대 25일이 돼요(근로기준법 제60조). 이 계산기는 입사일 기준으로 계산해요."], ["알아 둘 점", "상시근로자 5인 미만 사업장은 연차휴가 규정이 적용되지 않아요. 회사가 회계연도 기준으로 연차를 일괄 부여하는 경우에는 발생 시점과 개수가 이 계산기와 다를 수 있으니 취업규칙을 확인하세요. 쓰지 못한 연차는 연차미사용수당 계산기로 금액을 구할 수 있어요."]]),
+D('annual',0,'연차 발생일수 계산기',[['start','입사일','2025-01-01'],['end','기준일 또는 마지막 재직일',koreaDay],['sz','사업장 규모',[[1,'상시근로자 5인 이상'],[0,'상시근로자 5인 미만']]],['week','4주 평균 주 소정근로시간',[[1,'15시간 이상'],[0,'15시간 미만']]],['att','직전 1년 출근율 (1년 이상만)',[[0,'선택해 주세요'],[1,'80% 이상'],[2,'80% 미만']]],['full','개근한 달 수 (해당할 때만)',0,'개월']],annualRule,'입사일 기준으로 최근에 발생한 연차를 계산해요. 잔여 연차나 회계연도 기준이 아니에요.',null,null,[['딱 1년 근무했다면?','예를 들어 1월 1일 입사 후 12월 31일이 마지막 재직일이면 다음 해의 15일은 발생하지 않아요. 첫해 중 개근한 달에 대해 최대 11일이 생길 수 있어요. 다음 해 1월 1일에도 근로관계가 있고 첫해 출근율이 80% 이상이면 그날 15일이 발생해요.'],['개근 달 수는 언제 쓰나요?','1년 미만이면 기준일까지 월 단위로 조건을 충족한 개근 달 수를 넣어요. 1년 이상이지만 80% 미만이면 직전 산정 1년의 개근 달 수를 넣으세요. 개근 여부나 사용·소멸 조건을 자동 판정하지 않아요.']]),
 D("idle",0,"휴업수당",[["avg", "1일 평균임금", 90000, "원"], ["ord", "1일 통상임금", statutoryWage*8, "원"], ["dy", "휴업 일수", 10, "일"]],function(v){var a=v.avg*0.7,d=Math.min(a,v.ord),t=d*v.dy;return{big:'휴업수당 '+f(t),rows:[['평균임금 70%',f(a)],['1일 통상임금',f(v.ord)],['1일 적용 금액',f(d)],['휴업 일수',v.dy+'일']],warn:a>v.ord?'평균임금의 70%가 통상임금보다 커서 통상임금을 적용했어요.':''}},"회사 귀책사유로 쉬게 됐다면 평균임금의 70% 이상을 줘야 해요. 그 금액이 통상임금을 넘으면 통상임금을 줄 수 있어요(근로기준법 제46조).",null,"<h3>계산 방법</h3><p>1일 휴업수당 = 평균임금 × 70% (통상임금보다 크면 통상임금)<br>휴업수당 = 1일 금액 × 휴업 일수</p><h3>계산 예시</h3><p>평균임금 90,000원, 통상임금 82,560원, 10일 → 63,000 × 10 = 630,000원</p>",[["휴업수당이란", "경영상 이유, 설비 고장, 원자재 부족처럼 회사 책임으로 근로자가 일하지 못하면 평균임금의 70% 이상을 휴업수당으로 줘야 해요(근로기준법 제46조). 근로자의 잘못이나 천재지변으로 쉰 경우는 대상이 다를 수 있어요."], ["통상임금과 비교하는 이유", "평균임금의 70%가 통상임금보다 크면 통상임금만 줘도 되도록 정해 둬서, 이 계산기는 두 금액 중 작은 값을 1일 금액으로 써요. 일부만 쉬고 임금을 일부 받았다면 차액 기준으로 정산하니 정확한 금액은 노동청에 확인하세요."]]),
 D('mat',0,ruleNames.mat,[['pay','월 통상임금',3000000,'원'],['tw','출산 유형',[[90,'일반 단태아 (90일)'],[100,'미숙아 (100일)'],[120,'다태아 (120일)']]],['co','기업 구분',[[0,'우선지원대상기업'],[1,'대규모기업']]],['eligible','고용보험 급여 지원 요건',[[1,'충족한다고 가정'],[0,'충족하지 않음']]],['cap','고용보험 상한 (30일 기준)',2200000,'원'],['flo','본인에게 적용될 하한 (30일 기준)',statutoryWage*209,'원']],maternityRule,'상한 기본값은 고용24의 30일 220만원 안내, 하한 기본값은 올해 주 40시간 기준 월 최저임금 예시예요. 휴가를 시작할 때 본인 근로시간에 적용될 금액을 넣어 주세요.',null,null,[['누가 얼마를 지급하나요?','최초 60일(다태아는 75일)은 유급이에요. 우선지원대상기업은 정부 급여가 통상임금보다 적다면 회사가 최초 유급기간 차액을 지급하고, 대규모기업은 해당 기간 통상임금을 전액 지급해요. 이후 30일(미숙아 40일·다태아 45일)은 요건을 충족하면 고용보험에서 지원하며 회사의 법정 차액 지급 의무는 없어요.'],['월 300만원을 받는 우선지원대상기업 예시','일반 단태아 90일, 정부지원 요건 충족, 월 상한 220만원일 때 고용보험 660만원에 회사의 최초 60일 차액 160만원을 더해 총 820만원으로 계산해요.']]),
 D("avgw",0,"평균임금 계산기",[["pay", "퇴직 전 3개월 임금 총액", 9000000, "원"], ["bonus", "연간 상여금", 0, "원"], ["leave", "연차수당 (전년도 발생분)", 0, "원"], ["days", "3개월 총 일수 (달력 기준)", 92, "일"], ["ord", "1일 통상임금", statutoryWage*8, "원"]],function(v){if(!(v.days>0))return{big:'3개월 총 일수를 입력해 주세요',rows:[]};var b=v.bonus*3/12,l=v.leave*3/12,avg=(v.pay+b+l)/v.days,use=Math.max(avg,v.ord);return{big:'1일 평균임금 '+f(use),rows:[['3개월 임금 총액',f(v.pay)],['상여금 가산(연간 × 3/12)',f(b)],['연차수당 가산(× 3/12)',f(l)],['계산된 평균임금(1일)',f(avg)],['1일 통상임금',f(v.ord)]],warn:avg<v.ord?'평균임금이 통상임금보다 낮아서 통상임금을 평균임금으로 봤어요.':''}},"평균임금은 사유가 생긴 날 이전 3개월 동안 받은 임금 총액을 그 기간의 총일수로 나눈 금액이에요. 퇴직금, 휴업수당 등을 계산할 때 써요(근로기준법 제2조).",null,"<h3>계산 방법</h3><p>평균임금 = (3개월 임금총액 + 상여금 × 3/12 + 연차수당 × 3/12) ÷ 3개월 총일수<br>평균임금이 통상임금보다 낮으면 통상임금을 평균임금으로 봐요.</p><h3>계산 예시</h3><p>3개월 임금 9,000,000원, 총 92일 → 약 97,826원</p>",[["평균임금이란", "근로자의 평균임금은 평균임금을 계산해야 할 사유(퇴직, 휴업 등)가 생긴 날 이전 3개월 동안 지급된 임금의 총액을 그 기간의 총일수로 나눈 금액이에요(근로기준법 제2조). 퇴직금은 평균임금 30일분에 근속연수를 곱해 구해요."], ["포함되는 돈, 따로 계산하는 돈", "기본급, 정기 수당은 3개월 임금 총액에 들어가요. 연간 상여금과 전년도에 발생한 연차수당은 3개월분인 12분의 3만 더해요. 수습 기간, 휴직 등 계산에서 빼야 하는 기간이 있으면 노동청에 확인하세요. 평균임금이 통상임금보다 낮으면 통상임금을 쓰는 규정도 반영했어요."]]),
@@ -201,7 +259,7 @@ D('late',0,'체불 지연이자',[['amt','체불 금액',3000000,'원'],['days',
 D('sev1',1,'퇴직금 계산기',[['pm','임금 입력 방식',[[0,'3개월 합계 입력'],[1,'월별로 나눠 입력']]],['p3','최근 3개월 임금 총액',7500000,'원'],['pd','최근 3개월 총일수',92,'일'],['a1','3개월 전 임금',2500000,'원'],['a2','2개월 전 임금',2500000,'원'],['a3','직전 기간 임금',2500000,'원'],['d1','3개월 전 해당 기간 일수',31,'일'],['d2','2개월 전 해당 기간 일수',30,'일'],['d3','직전 기간 일수',31,'일']].concat(bf),sev,'퇴직금 = 1일 평균임금 × 30일 × 재직일수 ÷ 365. 통상임금이 평균임금보다 크면 통상임금을 기준으로 해요.',null,'<h3>계산 방법</h3><p>1일 평균임금 = (3개월 임금 + 상여·연차수당의 3/12) ÷ 3개월 총일수<br>퇴직금 = 평균임금 × 30 × 재직일수 ÷ 365</p><h3>계산 예시</h3><p>3개월 임금 7,500,000원, 92일 → 평균임금 약 81,522원<br>3년(1,095일) 근무 → 약 7,336,957원</p>',[['퇴직금 지급 대상','계속근로기간 1년 이상이고 4주 평균 주 15시간 이상 일한 근로자가 퇴직하면 사용자는 계속근로기간 1년당 30일분 이상의 평균임금을 퇴직금으로 줘야 해요(근로자퇴직급여 보장법 제4조). 정규직·계약직·아르바이트 구분 없이 같은 요건이 적용됩니다.'],['평균임금 계산 방법','평균임금은 퇴직일 이전 3개월 동안 지급받은 임금 총액을 그 기간의 총 일수로 나눈 금액이에요. 3개월분 상여금과 연차수당은 연간 금액의 3/12을 더해요. 평균임금이 통상임금보다 낮으면 통상임금을 평균임금으로 봅니다(근로기준법 제2조).'],['재직일수 세는 법','입사일부터 퇴직일까지 계속근로기간을 일수로 세요. 휴직 기간과 수습 기간도 원칙적으로 포함돼요. 중간에 퇴직금을 정산하지 않았다면 처음 입사일부터 이어서 계산합니다.'],['퇴직금 받는 시기와 못 받았을 때','퇴직금은 퇴직일로부터 14일 이내에 지급해야 해요(보장법 제9조). 늦어지면 연 20% 지연이자가 붙으니 체불 지연이자 계산기로 확인할 수 있어요. 받지 못했다면 노동청에 진정을 낼 수 있고, 퇴직금 청구권의 시효는 3년이에요.'],['퇴직연금 가입 회사라면','DB형이면 평균임금 기준으로 계산한 금액이, DC형이면 연 임금총액의 1/12이 매년 계좌에 쌓여요. 퇴직금 제도와 계산이 다르니 가입 유형은 회사에 확인하세요.']]),
 D('dc',1,'퇴직연금(DC형)',[['pay','연간 임금총액',36000000,'원'],['yrs','근속연수',5,'년'],['r','연 운용수익률',3,'%']],function(v){var r=v.r/100,c=v.pay/12,fv=r?c*(Math.pow(1+r,v.yrs)-1)/r:c*v.yrs;return{big:'예상 적립금 '+f(fv),rows:[['연 부담금(연 임금총액의 1/12)',f(c)],['총 납입액',f(c*v.yrs)],['예상 운용수익',f(fv-c*v.yrs)]]}},'연 1회 연말 납입을 가정한 추정치예요. 실제 수익률은 운용 결과에 따라 달라집니다.',null,'<h3>계산 방법</h3><p>연 부담금 = 연 임금총액 ÷ 12<br>적립금 = 부담금 × ((1+수익률)^년수 − 1) ÷ 수익률</p><h3>계산 예시</h3><p>연 3,600만 원 → 부담금 연 300만 원<br>연 3%, 5년 → 약 15,927,000원</p>',[['DB형과 DC형의 차이','DB형(확정급여형)은 퇴직할 때 평균임금 × 근속연수로 받을 금액이 정해져 있고 운용 책임은 회사에 있어요. DC형(확정기여형)은 회사가 매년 연 임금총액의 1/12 이상을 내 계좌에 넣어 주고, 운용 결과에 따라 받는 금액이 달라지며 운용 책임은 근로자에게 있어요.'],['DC형 부담금 계산','연간 부담금은 가입자의 연간 임금총액의 12분의 1 이상이에요(근로자퇴직급여 보장법 제20조). 연봉이 3,600만 원이면 해마다 300만 원이 입금되고, 연봉이 오르면 부담금도 따라 올라요. 이 계산기는 연봉이 일정하다고 가정해요.'],['운용 수익률의 영향','같은 부담금이라도 연 수익률이 3%인 경우와 0%인 경우는 5년 뒤 적립금이 크게 달라요. 수익률 칸에 여러 값을 넣어 차이를 확인해 보세요. 원금 손실 가능성이 있는 상품에서는 수익률이 마이너스가 될 수도 있어요.'],['중도인출과 수령','퇴직연금은 주택 구입, 6개월 이상 요양 같은 법으로 정한 사유가 있을 때만 중도인출할 수 있어요. 퇴직 후 받을 때는 일시금보다 연금으로 받는 쪽이 세금 부담이 줄 수 있으니 퇴직소득세 계산기와 함께 비교해 보세요.']]),
 D('sevtax',1,'퇴직소득세',[['inc','퇴직소득금액',50000000,'원'],['y','근속연수',10,'년']],function(v){var y=Math.max(1,Math.ceil(v.y)),cd=y<=5?1e6*y:y<=10?5e6+2e6*(y-5):y<=20?15e6+2.5e6*(y-10):4e7+3e6*(y-20),cv=Math.max(0,v.inc-cd)*12/y,ad=cv<=8e6?cv:cv<=7e7?8e6+(cv-8e6)*.6:cv<=1e8?45.2e6+(cv-7e7)*.55:cv<=3e8?61.7e6+(cv-1e8)*.45:151.7e6+(cv-3e8)*.35,tb=Math.max(0,cv-ad),T=[[14e6,.06,0],[5e7,.15,1.26e6],[8.8e7,.24,5.76e6],[1.5e8,.35,15.44e6],[3e8,.38,19.94e6],[5e8,.4,25.94e6],[1e9,.42,35.94e6],[1/0,.45,65.94e6]],t=T.find(function(x){return tb<=x[0]}),tx=Math.max(0,(tb*t[1]-t[2])*y/12);return{big:'퇴직소득세 '+f(tx),rows:[['근속연수공제',f(cd)],['환산급여',f(cv)],['과세표준',f(tb)],['지방소득세(10%)',f(tx*.1)],['세금 합계',f(tx*1.1)]]}},'근속연수공제와 환산급여공제를 적용한 간이 계산이에요. 2012년 이전 근속분 특례 등은 반영하지 않았어요.',null,'<h3>계산 방법</h3><p>환산급여 = (퇴직소득 − 근속연수공제) × 12 ÷ 근속연수<br>산출세액 = (과세표준 × 세율) × 근속연수 ÷ 12</p><h3>계산 예시</h3><p>퇴직소득 5,000만 원, 10년 근속 → 약 68만 원, 지방소득세 약 6.8만 원</p>',[['퇴직소득세 계산 순서','퇴직소득금액에서 근속연수공제를 빼고 12를 곱한 뒤 근속연수로 나눠 환산급여를 구해요. 여기서 환산급여공제를 빼면 과세표준이고, 기본세율(6~45%)을 적용한 뒤 다시 근속연수를 곱하고 12로 나누면 산출세액이에요. 지방소득세는 그 10%가 별도로 붙어요.'],['근속연수공제 표','근속연수 5년 이하는 연 100만 원, 5년 초과 10년 이하는 500만 원에 5년 초과분 연 200만 원, 10년 초과 20년 이하는 1,500만 원에 10년 초과분 연 250만 원, 20년 초과는 4,000만 원에 20년 초과분 연 300만 원을 공제해요. 근속연수는 1년 미만 끝수를 1년으로 올림해요.'],['퇴직소득세를 줄이려면','퇴직금을 연금계좌(IRP 등)로 받으면 원천징수를 미루고, 연금으로 나눠 받을 때 세금이 30~40% 줄어드는 제도가 있어요. 일시금과 연금 수령의 차이는 세무서나 금융기관 상담으로 확인해 보세요.'],['이 계산기가 반영하지 않는 것','2012년 이전에 입사해 근속한 기간에 대한 특례, 임원 퇴직소득 한도 등은 반영하지 않았어요. 실제 신고 세액과 차이가 날 수 있으니 중요한 금액이면 회사 급여 담당자나 세무사에게 확인하세요.']]),
-D('ui',1,'실업급여',[['avg','1일 평균임금',100000,'원'],['age','연령',[[0,'50세 미만'],[1,'50세 이상·장애인']]],['ins','고용보험 가입기간',[[0,'1년 미만'],[1,'1년~3년 미만'],[2,'3년~5년 미만'],[3,'5년~10년 미만'],[4,'10년 이상']]],['cap','1일 상한액(매년 확인)',68100,'원'],['floor','1일 하한액(매년 확인)',66048,'원']],function(v){var A=[120,150,180,210,240],B=[120,180,210,240,270],dd=(v.age?B:A)[v.ins],day=Math.min(v.cap,Math.max(v.floor,v.avg*.6));return{big:'예상 구직급여 '+f(day*dd),rows:[['1일 구직급여',f(day)],['소정급여일수',dd+'일']]}},'1일 평균임금의 60%를 받되 상·하한액이 적용돼요. 상·하한액은 매년 바뀌니 고용보험 안내에서 확인한 값으로 수정하세요.',null,'<h3>계산 방법</h3><p>1일 구직급여 = 1일 평균임금 × 60% (상·하한액 적용)<br>총액 = 1일 구직급여 × 소정급여일수</p><h3>계산 예시</h3><p>평균임금 100,000원은 60%가 60,000원이지만 하한액 66,048원이 적용돼 66,048 × 120일 = 7,925,760원</p>',[['실업급여(구직급여)란','고용보험에 가입했던 근로자가 비자발적으로 이직해 재취업 활동을 하는 동안 생계를 위해 받는 급여예요. 1일 평균임금의 60%를 소정급여일수만큼 받되, 매일 받는 금액에는 상한액과 하한액이 있어요.'],['받을 수 있는 조건','이직일 이전 18개월 동안 고용보험 가입일(피보험단위기간)이 180일 이상이어야 해요. 정년 퇴직, 계약 만료, 권고사직, 회사 사정 같은 비자발적 이직이어야 하고, 근로 의사와 능력이 있는데 취업하지 못한 상태여야 해요. 자발적 퇴사도 임금체불이나 직장 내 괴롭힘처럼 정당한 사유가 인정되면 받을 수 있는 경우가 있어요.'],['소정급여일수','연령과 고용보험 가입기간으로 정해져요. 50세 미만은 가입 1년 미만 120일, 1~3년 150일, 3~5년 180일, 5~10년 210일, 10년 이상 240일이에요. 50세 이상이거나 장애인은 120일, 180일, 210일, 240일, 270일이에요. 이 계산기의 선택칸과 같은 기준입니다.'],['신청 절차','이직 후 고용센터에 구직 등록과 수급자격 신청을 하고, 수급자격이 인정되면 정해진 날마다 실업인정을 받으면 돼요. 이직일 다음 날부터 12개월 안에 모두 받아야 하니 퇴사 후 바로 신청하는 게 좋아요. 조기 재취업하면 일부 수당을 받을 수도 있어요.'],['상·하한액 확인','상한액과 하한액은 매년 바뀌어서 이 계산기에서는 직접 고칠 수 있게 했어요. 하한액은 최저임금의 80%에 1일 소정근로시간(8시간)을 곱해 산정해요. 정확한 금액은 고용보험 홈페이지(고용24)에서 확인하세요.']]),
+D('ui',1,'실업급여(구직급여) 계산기',[['uy','이직 시기',[[2026,'2026년 이직'],[2025,'2025년 이직'],[0,'그 외 연도 · 공식 상·하한 직접 입력']]],['uh','1일 소정근로시간 (인정 시간)',[8,7,6,5,4,3,2,1].map(function(n){return[n,n+'시간']})],['avg','1일 평균임금',100000,'원'],['age','연령',[[0,'50세 미만'],[1,'50세 이상·장애인']]],['ins','고용보험 가입기간',[[0,'1년 미만'],[1,'1년~3년 미만'],[2,'3년~5년 미만'],[3,'5년~10년 미만'],[4,'10년 이상']]],['cap','직접 입력 · 1일 상한액',0,'원'],['floor','직접 입력 · 1일 하한액',0,'원']],jobBenefitRule,'근로자 구직급여 모의계산이에요. 2027년 등 이 화면에 공식 기본값을 확인하지 않은 기간은 직접 입력을 선택하세요.',null,null,[['왜 1일 근로시간이 필요한가요?','2026년 이직자는 1일 인정 시간이 4시간이면 하한액 33,024원, 8시간이면 66,048원이에요. 최종 이직 사업장에서 인정된 소정근로시간을 넣어야 하고 실제 근무시간의 단순 평균과 다를 수 있어요.'],['신청 자격과 예상 금액은 달라요','피보험단위기간이나 이직 사유 등의 자격은 이 계산기가 판정하지 않아요. 고용24와 고용센터에서 확인하세요.']]),
 D('ins4',2,ruleNames.ins4,[['period','보험료 적용 시기',insurancePeriods.map(function(k,i){return [i,k.label]})],['pay','월 보수 (비과세 제외)',3000000,'원'],['np','국민연금 근로자 부담률',4.75,'%'],['hi','건강보험 근로자 부담률',3.595,'%'],['lt','장기요양 (건강보험료 대비)',13.14,'%'],['ei','고용보험 근로자 부담률',0.9,'%']],insuranceRule,'시기를 선택하면 기본 요율이 바뀌어요. 필요할 때만 요율을 수정하세요. 산재보험은 근로자 공제에서 제외하고, 소득세·지방소득세는 계산하지 않아요.',null,null,[['연도별 요율과 적용 기간','국민연금 근로자 부담은 2026년 4.75%, 2027년 5.00%예요. 건강보험 근로자 부담은 두 해 모두 3.595%, 장기요양은 건강보험료 대비 2026년 13.14%, 2027년 13.90%예요.'],['요율과 상·하한은 언제 바뀌나요?','국민연금 기준소득월액은 2026년 1~6월 40만원~637만원, 2026년 7월~2027년 6월 41만원~659만원이에요. 건강보험 상·하한은 보험료 금액의 한도이며 국민연금의 기준소득월액 한도와는 달라요. 2026년 보수월액 건강보험료 근로자 부담 기준은 월 10,080원~4,591,740원으로 계산해요. 2027년 새 고시를 확인하기 전에는 참고 표시를 붙여요.']]),
 D('comp',3,'복리 계산기',[['p','원금',10000000,'원'],['m','월 적립액',300000,'원'],['r','연 수익률',5,'%'],['y','기간',10,'년']],function(v){var i=v.r/1200,n=v.y*12,g=Math.pow(1+i,n),fv=v.p*g+(i?v.m*(g-1)/i:v.m*n),put=v.p+v.m*n;return{big:'최종 금액 '+f(fv),rows:[['총 납입 원금',f(put)],['이자 수익',f(fv-put)]]}},'월복리, 매월 말 적립을 가정한 세전 금액이에요.',null,'<h3>계산 방법</h3><p>월 이자율 i = 연 수익률 ÷ 12, 개월수 n<br>최종금액 = 원금 × (1+i)^n + 월 적립액 × ((1+i)^n − 1) ÷ i</p><h3>계산 예시</h3><p>원금 1,000만 원, 월 30만 원, 연 5%, 10년 → 총 납입 4,600만 원, 최종금액 약 6,305만 원 (이자 수익 약 1,705만 원)</p>',[['복리란','이자에 다시 이자가 붙는 방식이에요. 이자를 원금에 더해 다음 기간 이자를 계산하니 기간이 길수록 단리와의 차이가 커져요. 같은 5%라도 10년이면 원금의 약 1.6배, 30년이면 약 4.3배가 돼요.'],['월 적립과 거치를 함께 계산','이 계산기는 처음 넣는 원금과 매월 추가로 넣는 적립액을 함께 계산해요. 원금만 굴리려면 월 적립액을 0으로, 적립만 하려면 원금을 0으로 두세요. 적립은 매월 말에 한다고 가정했어요.'],['72의 법칙','복리로 원금이 2배가 되는 기간은 대략 72를 연 수익률(%)로 나눈 햇수예요. 연 6%면 약 12년, 연 3%면 약 24년이에요. 어림셈이라 실제와 조금 다를 수 있어요.'],['꼭 알아두세요','이 계산 결과는 세금과 수수료를 떼기 전 금액이에요. 투자 상품의 수익률은 해마다 달라지고 원금을 잃을 수도 있는데, 이 계산기는 매년 같은 수익률이 이어진다는 가정이에요. 투자 판단의 근거가 아닌 참고용으로만 쓰세요. 물가가 오르면 같은 금액의 실질 가치는 줄어든다는 점도 같이 생각해 보세요.']]),
 D('rate',3,'금리 계산기(예·적금)',[['p','예치금(적금은 월 납입액)',10000000,'원'],['r','연 이자율',3.5,'%'],['mo','기간',12,'개월'],['kind','종류',[[0,'예금'],[1,'적금(매월 납입)']]],['tax','이자과세',15.4,'%']],function(v){var i=v.kind?v.p*v.r/100*(v.mo*(v.mo+1)/2)/12:v.p*v.r/100*v.mo/12,t=i*v.tax/100,put=v.kind?v.p*v.mo:v.p;return{big:'세후 이자 '+f(i-t),rows:[['세전 이자',f(i)],['이자과세',f(t)],['원금',f(put)],['만기 수령액',f(put+i-t)]]}},'단리 기준이에요. 일반 과세 15.4%를 기본으로 했어요.',null,'<h3>계산 방법</h3><p>예금 이자 = 예치금 × 연 이자율 × 개월수 ÷ 12<br>적금 이자 = 월 납입액 × 연 이자율 × n(n+1)/2 ÷ 12<br>세후 이자 = 이자 × (1 − 세율)</p><h3>계산 예시</h3><p>1,000만 원, 연 3.5%, 12개월 예금 → 세전 35만 원, 세금 약 5.4만 원, 세후 약 29.6만 원</p>',[['예금과 적금의 차이','예금은 목돈을 한 번에 맡기고 만기에 이자를 받아요. 적금은 매월 일정 금액을 넣어서 납입 시점마다 이자가 붙는 기간이 달라요. 그래서 같은 이율이면 적금 이자는 원금 총액 기준으로 예금보다 적게 나와요.'],['적금 이자가 생각보다 적은 이유','12개월 적금에서 첫 달에 넣은 돈은 12개월치 이자를 받지만 마지막 달에 넣은 돈은 1개월치만 받아요. 평균적으로 총 납입액의 절반 정도 기간만 이자가 붙는 셈이에요. 표면 금리와 실제 받는 이자가 달라 보일 때 이 때문일 수 있어요.'],['이자소득세','일반 과세에서는 이자소득세 14%와 지방소득세 1.4%를 합친 15.4%가 원천징수돼요. 세금우대나 비과세 종합저축 같은 제도를 쓰면 세율이 달라지니 이 계산기의 이자과세 칸을 고쳐서 계산하세요.'],['단리 계산기임을 기억하세요','이 계산기는 만기까지 이자를 원금에 더하지 않는 단리로 계산해요. 이자를 다시 굴리는 월복리 방식은 복리 계산기를 쓰세요. 금융상품의 우대금리 조건과 중도해지 이율은 반영하지 않았으니 가입 전에 상품 설명서를 꼭 확인하세요.']]),
@@ -236,6 +294,9 @@ function renderGen(c){G=c;var gen=$("gen");
  if(c.id==='loan'&&gen.hasAttribute('data-loan-static')){bindLoanForm(c,gen);return}
  var compact=!!ruleAttrs[c.id],editorial=gen.querySelector("[data-calculator-editorial]");var cf=L.find(function(x){return x.cat===c.cat&&!x.soon}),h='<p class="crumb"><a href="'+U('home')+'">홈</a> &gt; <a href="'+U(cf.id)+'">'+CATS[c.cat]+'</a> &gt; '+c.name+'</p><h1>'+c.name+'</h1>'+(compact?'':'<div class="tabs">'+L.filter(function(x){return x.cat===c.cat&&!x.soon}).map(function(t){return'<a href="'+U(t.id)+'"'+(t===c?' class="on"':'')+'>'+t.name+'</a>'}).join('')+'</div>')+'<div class="form"'+(c.id==='sev1'?' id="monthly"':'')+'>';c.fields.forEach(function(x){var d=x[2],i;i=Array.isArray(d)?'<select id="f_'+x[0]+'">'+d.map(function(o){return'<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')+'</select>':'<input id="f_'+x[0]+'" type="'+(typeof d==='string'?'date':'number')+'" value="'+d+'" step="any" inputmode="decimal">';h+='<div class="fr"><label for="f_'+x[0]+'">'+x[1]+'</label><div>'+i+(x[3]?'<span class="u">'+x[3]+'</span>':'')+'</div></div>'});h+='</div><div class="btns"><button type="button" id="go">계산하기</button><button type="button" class="gray" id="rs">초기화</button></div><div class="result" id="gres" aria-live="polite"></div>'+ruleBasis(c.id)+SH+'<p class="note">'+(c.note||'')+'</p>'+(c.gd?c.gd.map(function(g){return'<h2>'+g[0]+'</h2><p>'+g[1]+'</p>'}).join(''):'')+(c.info?'<h2>계산 기준</h2><div class="scroll"><table><tr><th>구분</th><th>설명</th></tr>'+c.info.map(function(r){return'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div>':'')+relHtml(c.id);gen.innerHTML=h;if(editorial)gen.appendChild(editorial);$('go').onclick=runGen;$('rs').onclick=function(){var budget=document.getElementById('loan-month-budget');if(budget)budget.value='';var term=document.getElementById('loan-term-extra');if(term)term.value='12';renderGen(c)};gen.oninput=function(e){if(c.id==='ins4'&&e.target.id==='f_period')applyInsuranceRates();runGen()};
  if(c.id==='ins4'){$('f_period').value=insuranceDefault(koreaDay);applyInsuranceRates()}
+ if(c.id==='ui'&&!['2025','2026'].includes(wageYear))$('f_uy').value='0';
+ if(c.id==='annual')$('f_full').value='';
+ if(c.id==='ui'){ $('f_cap').value='';$('f_floor').value=''; }
  if(c.id==='sev1'&&location.hash==='#monthly')$('f_pm').value='1';runGen()}
 function loanCases(v){
   var P=v.p,n=Math.round(v.y*12),r=v.r/1200;
@@ -321,7 +382,22 @@ function runGen(){
   var monthly=$('f_pm').value==='1';
   ['p3','pd','a1','a2','a3','d1','d2','d3'].forEach(function(id){var group=$('f_'+id).closest('.fr');if(group)group.hidden=monthly?['p3','pd'].includes(id):!['p3','pd'].includes(id)});
  }
- var v={};G.fields.forEach(function(x){var e=$('f_'+x[0]);v[x[0]]=typeof x[2]==='string'?new Date(e.value+'T00:00:00'):(G.id==='loan'||ruleAttrs[G.id]||G.id==='sev1'&&['bonus','leave','ord'].indexOf(x[0])<0)&&e.value===''?NaN:+e.value});var r=G.fn(v);if(G.id==='loan')loanCompare(r.cases,v);var sampleRule=ruleAttrs[G.id]&&r.rows.length&&(G.id==='ins4'?v.pay===3000000&&v.period<3:G.fields.every(function(x){return v[x[0]]===(Array.isArray(x[2])?x[2][0][0]:x[2])}));$('gres').innerHTML=(sampleRule?'<div class="result-badge">기본 입력값으로 계산한 예시</div>':'')+(G.id==='loan'&&r.cases?'<div class="result-badge">'+(isLoanExample(v)?'예시 결과 · 위 대출 조건을 내 조건으로 바꿔 보세요.':'입력한 대출 조건으로 계산한 결과')+'</div>':'')+'<div class="big">'+r.big+'</div><dl class="rows">'+r.rows.map(function(a){return'<dt>'+a[0]+'</dt><dd>'+a[1]+'</dd>'}).join('')+'</dl>'+(r.warn?'<div class="warn">'+r.warn+'</div>':'')}
+ var v={};G.fields.forEach(function(x){
+  var key=x[0],e=$('f_'+key);
+  v[key]=typeof x[2]==='string'?new Date(e.value+'T00:00:00'):e.value!==''?+e.value:
+   G.id==='annual'&&key==='full'?-1:G.id==='sev1'&&['bonus','leave','ord'].includes(key)?0:NaN;
+ });
+ if(G.id==='ui'){
+  ['cap','floor'].forEach(function(k){$('f_'+k).closest('.fr').hidden=v.uy!==0});
+  $('f_uh').closest('.fr').hidden=v.uy===0;
+ }
+ if(G.id==='annual'){
+  var applies=v.sz&&v.week,valid=Number.isFinite(+v.start)&&Number.isFinite(+v.end)&&v.end>=v.start;
+  var y=valid?Math.floor(annualPeriod(v.start,v.end)/12):0;
+  $('f_att').closest('.fr').hidden=!applies||!valid||y<1;
+  $('f_full').closest('.fr').hidden=!applies||!valid||y>=1&&v.att!==2;
+ }
+ var err=generalInputIssue(G,v),r=err?badRule(err):G.fn(v);if(G.id==='loan')loanCompare(r.cases,v);var sampleRule=ruleAttrs[G.id]&&r.rows.length&&(G.id==='ins4'?v.pay===3000000&&v.period<3:G.fields.every(function(x){return v[x[0]]===(Array.isArray(x[2])?x[2][0][0]:x[2])}));$('gres').innerHTML=(sampleRule?'<div class="result-badge">기본 입력값으로 계산한 예시</div>':'')+(G.id==='loan'&&r.cases?'<div class="result-badge">'+(isLoanExample(v)?'예시 결과 · 위 대출 조건을 내 조건으로 바꿔 보세요.':'입력한 대출 조건으로 계산한 결과')+'</div>':'')+'<div class="big">'+r.big+'</div><dl class="rows">'+r.rows.map(function(a){return'<dt>'+a[0]+'</dt><dd>'+a[1]+'</dd>'}).join('')+'</dl>'+(r.warn?'<div class="warn">'+r.warn+'</div>':'')}
 function build(){
  var side='',nav='';
  CATS.forEach(function(c,i){
@@ -446,16 +522,43 @@ if(b.k==='h')y+=lh*.5;if(y+lh*ln.length>H-M){np();sf()}ln.forEach(function(l){if
 $('cpdf').onclick=function(){var pg=kPages(kBlocks(kVals())).map(function(c){var u=atob(c.toDataURL('image/jpeg',.9).split(',')[1]),j=new Uint8Array(u.length),i;for(i=0;i<u.length;i++)j[i]=u.charCodeAt(i);return{j:j,w:c.width,h:c.height,pw:595,ph:842,iw:'595.00',ih:'842.00',x:'0.00',y:'0.00'}});dl(mkpdf2(pg),'contract.pdf')};
 $('ctxt').onclick=function(){var t=kBlocks(kVals()).map(function(b){return b.k==='h'?'\n'+b.s:b.s}).join('\n');dl(new Blob([t],{type:'text/plain'}),'contract.txt')};
 $('ancb').onclick=function(){var a=$('anc'),off=a.classList.toggle('off');this.textContent=off?'▴':'▾';this.setAttribute('aria-expanded',off?'false':'true');this.setAttribute('aria-label',off?'하단 광고 펼치기':'하단 광고 접기')};
-var FXL=false;
-function fxCalc(){var r=+$('x_r').value,a=+$('x_a').value,sb=+$('x_b').value/100,ss=+$('x_s').value/100,bx=$('xres'),p=function(n){return n.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2})},w=function(n){return Math.round(n).toLocaleString('ko-KR')+'원'};
-if(!(r>0)){bx.textContent='기준 환율을 입력해 주세요.';return}var buy=r*(1+sb),sell=r*(1-ss);
-bx.innerHTML='<div class="big">살 때 '+p(buy)+'원 / 팔 때 '+p(sell)+'원</div><dl class="rows"><dt>기준 환율</dt><dd>'+p(r)+'원</dd><dt>살 때 환율 (1달러)</dt><dd>'+p(buy)+'원</dd><dt>팔 때 환율 (1달러)</dt><dd>'+p(sell)+'원</dd><dt>'+(a>0?a.toLocaleString('ko-KR'):0)+'달러를 살 때 필요한 원화</dt><dd>'+(a>0?w(a*buy):'-')+'</dd><dt>'+(a>0?a.toLocaleString('ko-KR'):0)+'달러를 팔 때 받는 원화</dt><dd>'+(a>0?w(a*sell):'-')+'</dd><dt>사고 바로 팔 때 차이(비용)</dt><dd>'+(a>0?w(a*(buy-sell)):'-')+'</dd></dl>'}
-function fxLoad(){var st=$('xst'),ok=false;st.textContent='환율을 불러오는 중...';
-function get(u){var c=new AbortController(),t=setTimeout(function(){c.abort()},8000);return fetch(u,{signal:c.signal}).then(function(r){clearTimeout(t);if(!r.ok)throw 0;return r.json()})}
-function pick(j){var x=null,d='';if(Array.isArray(j)){j.forEach(function(i){if(i&&i.quote==='KRW'&&+i.rate>0){x=+i.rate;d=i.date||''}})}else if(j&&j.rates&&+j.rates.KRW>0){x=+j.rates.KRW;d=j.date||''}else if(j&&j.quote==='KRW'&&+j.rate>0){x=+j.rate;d=j.date||''}return x?{r:x,d:d}:null}
-get('https://api.frankfurter.dev/v2/rates?base=USD&quotes=KRW').then(pick).then(function(o){if(o)return o;throw 0}).catch(function(){return get('https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW').then(pick)}).then(function(o){if(!o)throw 0;$('x_r').value=o.r.toFixed(2);FXL=true;st.textContent='기준 환율을 불러왔어요 (유럽중앙은행 참고 환율'+(o.d?', '+o.d:'')+'). 은행 고시 환율과 다를 수 있어요.';fxCalc()}).catch(function(){st.textContent='환율을 불러오지 못했어요. 기준 환율을 직접 입력해 주세요.';fxCalc()})}
+var FXL=false,FXVersion=0,FXOrigin=null;
+function fxValues(r,a,b,s){
+ if(!usableNumber(r,0.01,1e9)||!usableNumber(a,0,1e9)||!usableNumber(b,0,100)||!usableNumber(s,0,100))return null;
+ var buy=r*(1+b/100),sell=r*(1-s/100);
+ return {buy:buy,sell:sell,buyTotal:buy*a,sellTotal:sell*a,spread:a*(buy-sell)};
+}
+function fxCalc(){
+ var input=function(k){var raw=$(k).value;return raw===''?NaN:+raw};
+ var r=input('x_r'),a=input('x_a'),bx=$('xres'),v=fxValues(r,a,input('x_b'),input('x_s'));
+ if(!v){bx.textContent=!Number.isFinite(r)||r<=0?'기준 환율을 입력하면 계산할 수 있어요.':'금액과 스프레드(0~100%)를 확인해 주세요.';return}
+ var p=function(n){return n.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2})};
+ bx.innerHTML='<div class="big">살 때 '+p(v.buy)+'원 / 팔 때 '+p(v.sell)+'원</div><dl class="rows"><dt>기준 환율</dt><dd>'+p(r)+'원</dd><dt>달러 살 때</dt><dd>'+f(v.buyTotal)+'</dd><dt>달러 팔 때</dt><dd>'+f(v.sellTotal)+'</dd><dt>사고 바로 팔 때 차이</dt><dd>'+f(v.spread)+'</dd></dl>';
+}
+function ecbRate(data){
+ if(!Array.isArray(data))return null;
+ var row=data.find(function(x){return x&&x.base==='USD'&&x.quote==='KRW'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&usableNumber(x.rate,0.01,1e9)});
+ return row?{rate:row.rate,date:row.date}:null;
+}
+async function fxLoad(){
+ var st=$('xst'),btn=$('xld'),version=++FXVersion,c=new AbortController();
+ btn.disabled=true;st.textContent='ECB 참고 환율을 불러오는 중…';
+ var t=setTimeout(function(){c.abort()},8000);
+ try{
+  var res=await fetch('https://api.frankfurter.dev/v2/rates?base=USD&quotes=KRW&providers=ecb',{signal:c.signal});
+  if(!res.ok)throw Error('unavailable');
+  var row=ecbRate(await res.json());if(!row)throw Error('no dated rate');
+  if(version!==FXVersion)return;
+  $('x_r').value=row.rate.toFixed(2);FXOrigin=row;
+  st.textContent='ECB 참고 환율 기준일 '+row.date+' · 은행의 현재 현찰 환율과 달라요.';
+ }catch(e){
+  if(version!==FXVersion)return;
+  st.textContent=FXOrigin?'새 환율을 불러오지 못했어요. 이전에 받은 '+FXOrigin.date+' 기준값을 표시 중이에요.':$('x_r').value?'불러오지 못해 직접 입력한 값으로 계산 중이에요.':'환율을 불러오지 못했어요. 은행의 매매기준율을 직접 입력해 주세요.';
+ }finally{clearTimeout(t);if(version===FXVersion){btn.disabled=false;fxCalc()}}
+}
 function fxInit(){fxCalc();if(!FXL){FXL=true;fxLoad()}}
-['x_r','x_a','x_b','x_s'].forEach(function(i){$(i).addEventListener('input',fxCalc)});$('xld').onclick=fxLoad;
+$('x_r').addEventListener('input',function(){FXVersion++;FXOrigin=null;$('xld').disabled=false;$('xst').textContent=$('x_r').value?'직접 입력한 기준 환율로 계산 중이에요.':'은행의 매매기준율을 입력하거나 참고 환율을 불러오세요.';fxCalc()});
+['x_a','x_b','x_s'].forEach(function(i){$(i).addEventListener('input',fxCalc)});$('xld').onclick=fxLoad;
 build();
 function initToolSearch(){
  var input=document.getElementById('tool-search'),list=document.getElementById('tool-search-results'),status=document.getElementById('tool-search-status');
@@ -476,6 +579,7 @@ function initToolSearch(){
 initToolSearch();
 function calcH(){var v=+$("hMain").value,h=+$("hHpd").value,d=+$("hDpw").value,big=$("hBig"),rows=$("hRows"),w=$("hWarn");w.hidden=true;
 if(!(v>0)||!(h>0)||!(d>0)){big.textContent="값을 입력해 주세요";rows.innerHTML="";return}
+if(h>24||d>7||!Number.isInteger(d)){big.textContent="근로시간과 근무일수를 확인해 주세요";rows.innerHTML="";return}
 var wk=h*d,jh=Math.min(wk,40)/40*8,pay=v*jh,base="<dt>주 소정근로시간</dt><dd>"+wk.toFixed(1)+"시간</dd>";
 if(wk<15){big.textContent="주휴수당 0원";w.hidden=false;w.textContent="주 소정근로시간이 15시간 미만이면 주휴수당이 발생하지 않아요.";rows.innerHTML=base;return}
 if(!$("hFull").checked){big.textContent="이번 주 주휴수당 0원";w.hidden=false;w.textContent="정해진 근무일을 모두 채우지 않으면 그 주의 주휴수당은 발생하지 않아요. 개근하면 "+f(pay)+"을 받을 수 있어요."}else{big.textContent="주휴수당 "+f(pay)+" (주당)"}
