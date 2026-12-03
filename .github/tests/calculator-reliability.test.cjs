@@ -268,3 +268,10 @@ test('contract blocks invalid dates and impossible shift times without blocking 
  assert.match(text,/다음 날 06:00/);assert.match(text,/참고용 초안/);
  assert.doesNotMatch(text,/가입하지 않기로/);
 });
+
+test('document threshold keeps solid dark ink dark, including the interior of a black rectangle',()=>{
+ const f=vm.runInNewContext(excerpt('function scanBW(','function scan(){')+';scanBW');
+ assert.equal(f(0,0,.32),0);
+ assert.equal(f(230,240,.32),255);
+ assert.equal(f(32,240,.32),0);
+});
