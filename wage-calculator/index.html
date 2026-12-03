@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!DOCTYPE html>
 <html lang="ko"><head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
@@ -24,7 +23,7 @@
 
 <!-- WAGE -->
 <section id="wage">
-<p class="crumb"><a href="../">홈</a> &gt; <a href="../wage-calculator/">급여·노동</a> &gt; 임금 계산기 (시급·월급)</p>
+<p class="crumb"><a href="../">홈</a> &gt; <a href="../#tools">전체 도구</a> &gt; 임금 계산기 (시급·월급)</p>
 <h1 id="wage-start">임금 계산기 (시급·월급)</h1>
 <p class="lead flow-lead">근무조건으로 세전 월급을 확인하고, 급여명세서와 입금액을 순서대로 대조해 보세요.</p>
 <div class="panel flow-panel" aria-labelledby="wage-conditions">
@@ -35,10 +34,11 @@
 </div>
 <div class="grid">
 <label id="lblMain">시급 (원)<input id="main" inputmode="numeric" min="0" type="number" value="10320"/></label>
-<label>1일 근로시간<input id="hpd" inputmode="decimal" max="24" min="0" step="0.5" type="number" value="8"/></label>
+<label>1일 소정근로시간 (휴게 제외)<input id="hpd" inputmode="decimal" max="8" min="0" step="any" type="number" value="8"/></label>
 <label>주 근무일수<input id="dpw" inputmode="numeric" max="7" min="1" type="number" value="5"/></label>
 <label>기준 최저시급 (원)<input id="minw" inputmode="numeric" min="0" type="number" value="10320"/></label>
 </div>
+<p class="note">계약서에 정한 정규 근무시간만 넣어 주세요. 잔업이 있다면 <a href="../overtime-pay/">연장·야간·휴일수당</a>을 따로 계산한 뒤 2단계의 별도 지급액에 넣을 수 있어요.</p>
 <label class="check"><input checked="" id="jh" type="checkbox"/> 주휴수당 포함 (주 15시간 이상일 때만 적용)</label>
 <div aria-live="polite" class="result">
 <div class="result-badge" id="wage-basis">예시 결과 · 시급과 근무시간을 내 조건으로 바꿔 보세요.</div>
@@ -64,7 +64,7 @@
 <div id="paycheck-result" class="paycheck-results" aria-live="polite"><p>명세서의 금액을 입력하면 세전 차이와 입금 차이를 따로 보여줘요.</p></div>
 <div class="flow-related" aria-label="함께 쓰는 도구"><a href="../weekly-holiday-pay/">주휴수당</a><a href="../overtime-pay/">초과근무 수당</a><a href="../prorated-pay/">급여 일할 계산</a></div>
 <h2>월급·시급 변환 시 알아둘 점</h2><p>월급을 시급으로 바꿀 때는 주휴시간을 포함한 월 환산시간(주 40시간이면 209시간)으로 나눠야 해요. 174시간처럼 주휴를 뺀 시간으로 나누면 시급이 실제보다 높게 나와요. 시급 근로자는 주휴수당이 시급과 별도로 더해지는지, 이미 포함된 금액인지 계약서에서 확인하세요.</p>
-<h2>최저임금 위반 확인하기</h2><p>월급제라도 월 환산시간으로 나눈 시급이 최저시급 이상이어야 해요. 이 계산기는 적용 시급이 기준 최저시급보다 낮으면 알려줘요. 최저임금에 포함되는 수당의 범위는 법에 따로 정해져 있어서 성과급이나 일부 복리후생비는 산입 방식이 달라질 수 있으니, 애매하면 고용노동부 1350에 확인하세요.</p>
+<h2>최저임금 위반 확인하기</h2><p>이 도구는 입력한 급여를 시급으로 환산해 기준액과 비교할 뿐, 법 위반 여부를 판정하지 않아요. <a href="https://www.moel.go.kr/miniWageMain.do">고용노동부 최저임금 모의계산</a>에서 임금 항목별 포함 여부까지 확인할 수 있어요. 최저임금에 포함되는 수당의 범위는 법에 따로 정해져 있어서 성과급이나 일부 복리후생비는 산입 방식이 달라질 수 있으니, 애매하면 고용노동부 1350에 확인하세요.</p>
 <h2>근로계약서에서 확인할 것</h2><p>사용자는 임금의 구성항목, 계산방법, 지급방법을 서면으로 명시해 줘야 해요(근로기준법 제17조). 시급인지 월급인지, 수당이 포함된 금액인지, 지급일이 언제인지 계약서에 적혀 있는지 먼저 확인해 보세요.</p>
 <h2>계산 방법</h2>
 <p>월급 환산은 아래 순서로 계산해요.</p>
@@ -81,6 +81,7 @@
 <tr><td>10,320원</td><td>하루 8시간, 주 5일</td><td>209시간</td><td>2,156,880원</td></tr>
 <tr><td>10,320원</td><td>하루 4시간, 주 5일</td><td>약 104.3시간</td><td>약 1,076,229원</td></tr>
 </tbody></table></div>
+<h3>명세서 금액은 맞는데 입금액이 다른 예시</h3><p>시급 10,320원, 하루 8시간·주 5일이고 주휴 요건을 갖춘 경우 세전 월급 예시는 2,156,880원이에요. 별도 연장수당 150,000원을 더한 세전 예상액은 2,306,880원이에요. 세전 지급총액도 같은데 공제합계가 210,000원이고 실제 입금이 2,076,880원이라면, 명세서상 입금 예상액 2,096,880원보다 20,000원 적어요. 먼저 같은 급여일에 나눠 입금된 금액이 없는지 확인해 보세요.</p>
 <h3>어느 항목부터 맞춰보나요?</h3>
 <p>예를 들어 하루 4시간씩 주 5일 일한다면 계약상 주 20시간을 먼저 확인해요. 주휴 지급 조건을 충족하는 주를 가정하면 주휴 4시간을 더해요. 2026년 시급 10,320원이라면 이 계산기의 월평균 환산액은 세전 약 1,076,229원이에요. 이 값은 통장 입금액이나 특정 달에 일한 시간의 합계가 아니에요.</p>
 <ol><li>근로계약서의 시급과 근무시간을 입력해요. 휴게시간은 뺀 실제 소정근로시간이에요.</li><li>명세서에서 <strong>기본급·주휴수당·연장수당과 지급총액</strong>을 확인해요. 주휴가 이미 기본급에 들어 있다면 다시 더하지 않아요.</li><li>입금액과 차이가 있다면 먼저 명세서의 공제합계를 확인해요. 급여기간 중 입사하거나 실제 근무시간이 달라졌다면 월평균 결과와 달라질 수 있어요.</li></ol>
@@ -124,4 +125,4 @@
 </div></footer>
 
 
-<script defer="" src="../app.js?v=20261204-nav"></script></body></html>
+<script defer="" src="../app.js?v=20261204-wage-qa"></script></body></html>

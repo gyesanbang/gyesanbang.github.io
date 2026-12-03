@@ -16,14 +16,15 @@ function route(){
   var outer=sb.closest('.tool-explainer');if(outer)outer.hidden=!sb.innerHTML.trim();
  }
  if(id==='wage'){$('main').value=statutoryWage;$('minw').value=statutoryWage;calc()}
- if(id==='holiday')calcH();
+ if(id==='holiday'){if($('hMain').value===$('hMain').defaultValue)$('hMain').value=statutoryWage;calcH()}
  if(id==='fx')fxInit();
 }
 
 
 var mode=1,f=function(n){return Math.round(n).toLocaleString("ko-KR")+"원"};
-function setMode(m){mode=m;$("m1").setAttribute("aria-pressed",m===1);$("m2").setAttribute("aria-pressed",m===2);
-$("lblMain").firstChild.nodeValue=m===1?"시급 (원)":"월급 (원, 세전)";$("main").value=m===1?statutoryWage:statutoryWage*209;calc()}
+var wageModeAmounts={};
+function setMode(m){if(mode===m)return;wageModeAmounts[mode]=$('main').value;mode=m;$("m1").setAttribute("aria-pressed",m===1);$("m2").setAttribute("aria-pressed",m===2);
+$("lblMain").firstChild.nodeValue=m===1?"시급 (원)":"월급 (원, 세전)";$("main").value=Object.hasOwn(wageModeAmounts,m)?wageModeAmounts[m]:m===1?statutoryWage:statutoryWage*209;calc()}
 function readOptionalWon(raw){
   if(raw.trim()==='')return null;
   var n=Number(raw);
@@ -75,19 +76,24 @@ function updatePaycheck(base,example){
  if(invalidNet)steps=steps.filter(function(t){return !t.includes('공제합계')}).concat('입금액 비교 전에 명세서의 지급총액과 공제합계를 맞춰 주세요.');
  steps.forEach(function(t){list.appendChild(textEl('li',t))});out.appendChild(next);
 }
+function basicWorkHoursIssue(h,d){
+ if(!(h>0)||!Number.isInteger(d)||d<1||d>7)return '하루 시간과 주 근무일수를 확인해 주세요.';
+ if(h>8||h*d>40)return '이 계산기는 하루 8시간·주 40시간 이내의 정규 근무를 기준으로 해요. 연장근로와 휴게시간을 뺀 계약서상 소정근로시간을 입력해 주세요.';
+ return '';
+}
 function calc(){
 var v=+$("main").value,h=+$("hpd").value,d=+$("dpw").value,mw=+$("minw").value;
 var big=$("big"),rows=$("rows"),warn=$("warn");warn.hidden=true;
 var example=wageExample(mode,v,h,d,$("jh").checked,statutoryWage),badge=document.getElementById('wage-basis');
 if(badge)badge.textContent=example?'예시 결과 · 시급과 근무시간을 내 조건으로 바꿔 보세요.':'입력한 근무조건으로 계산한 결과';
-if(!(v>0)||!(h>0)||!(d>0)){big.textContent="값을 입력해 주세요";rows.innerHTML="";updatePaycheck(null);return}
-var wk=h*d,jh=($("jh").checked&&wk>=15)?Math.min(wk,40)/40*8:0;
-if(h>24||d>7||!Number.isInteger(d)){big.textContent="근로시간과 근무일수를 확인해 주세요";rows.innerHTML="";updatePaycheck(null);return}
+var inputIssue=!(Number.isSafeInteger(v)&&v>0&&v<=1000000000000)?'0원 초과, 1조 원 이하의 금액을 원 단위로 입력해 주세요.':basicWorkHoursIssue(h,d);
+if(inputIssue){big.textContent="근무조건을 다시 확인해 주세요";rows.innerHTML="";warn.hidden=false;warn.textContent=inputIssue;if(badge)badge.textContent='';updatePaycheck(null);return}
+var wk=h*d,jh=($("jh").checked&&wk>=15)?wk/40*8:0;
 var standard=wk===40&&jh===8,mo=standard?209:(wk+jh)*365/7/12,hourly;
 if(mode===1){hourly=v;big.textContent="월급 "+f(v*mo)}else{hourly=v/mo;big.textContent="시급 "+f(hourly)}
 rows.innerHTML="<dt>주 소정근로시간</dt><dd>"+wk.toFixed(1)+"시간</dd><dt>주휴시간</dt><dd>"+jh.toFixed(1)+"시간</dd><dt>월 환산시간</dt><dd>"+(standard?"209시간 (공식 월 환산 기준)":mo.toFixed(1)+"시간 (월평균)")+"</dd><dt>주급"+(jh?"(주휴 포함)":"(주휴 미포함)")+"</dt><dd>"+f(hourly*(wk+jh))+"</dd><dt>연봉 환산(세전)</dt><dd>"+f(hourly*mo*12)+"</dd><dt>적용 시급</dt><dd>"+f(hourly)+"</dd>";
 updatePaycheck(mode===1?v*mo:v,example);
-if(mw>0&&hourly<mw){warn.hidden=false;warn.textContent="적용 시급이 기준 최저시급("+f(mw)+")보다 낮아요. 최저임금 위반일 수 있으니 확인해 보세요."}}
+if(mw>0&&hourly<mw){warn.hidden=false;warn.textContent="적용 시급이 기준 최저시급("+f(mw)+")보다 낮아요. 비교용 환산값이에요. 실제 최저임금 적용 여부는 아래 공식 모의계산과 대조해 보세요."}}
 ["main","hpd","dpw","minw","jh","pc-extra","pc-gross","pc-deductions","pc-deposit"].forEach(function(i){$(i).addEventListener("input",calc)});
 $("m1").onclick=function(){setMode(1)};$("m2").onclick=function(){setMode(2)};
 var CATS=['급여·노동','퇴직·실업','세금·보험','투자·금융','병역','문서 도구'],G;
@@ -308,7 +314,7 @@ function bindLoanForm(c,gen){
 }
 function renderGen(c){G=c;var gen=$("gen");
  if(c.id==='loan'&&gen.hasAttribute('data-loan-static')){bindLoanForm(c,gen);return}
- var editorial=gen.querySelector("[data-calculator-editorial]");var cf=L.find(function(x){return x.cat===c.cat&&!x.soon}),h='<p class="crumb"><a href="'+U('home')+'">홈</a> &gt; <a href="'+U(cf.id)+'">'+CATS[c.cat]+'</a> &gt; '+c.name+'</p><h1>'+c.name+'</h1>'+'<div class="form"'+(c.id==='sev1'?' id="monthly"':'')+'>';c.fields.forEach(function(x){var d=x[2],i;i=Array.isArray(d)?'<select id="f_'+x[0]+'">'+d.map(function(o){return'<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')+'</select>':'<input id="f_'+x[0]+'" type="'+(typeof d==='string'?'date':'number')+'" value="'+d+'" step="any" inputmode="decimal">';h+='<div class="fr"><label for="f_'+x[0]+'">'+x[1]+'</label><div>'+i+(x[3]?'<span class="u">'+x[3]+'</span>':'')+'</div></div>'});h+='</div><div class="btns"><button type="button" id="go">계산하기</button><button type="button" class="gray" id="rs">초기화</button></div><div class="result" id="gres" aria-live="polite"></div>'+ruleBasis(c.id)+SH+'<p class="note">'+(c.note||'')+'</p>'+(c.gd?c.gd.map(function(g){return'<h2>'+g[0]+'</h2><p>'+g[1]+'</p>'}).join(''):'')+(c.info?'<h2>계산 기준</h2><div class="scroll"><table><tr><th>구분</th><th>설명</th></tr>'+c.info.map(function(r){return'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div>':'')+relHtml(c.id);gen.innerHTML=h;if(editorial)gen.appendChild(editorial);$('go').onclick=runGen;$('rs').onclick=function(){var budget=document.getElementById('loan-month-budget');if(budget)budget.value='';var term=document.getElementById('loan-term-extra');if(term)term.value='12';renderGen(c)};gen.oninput=function(e){if(c.id==='ins4'&&e.target.id==='f_period')applyInsuranceRates();runGen()};
+ var editorial=gen.querySelector("[data-calculator-editorial]");var h='<p class="crumb"><a href="'+U('home')+'">홈</a> &gt; <a href="'+U('home')+'#tools">전체 도구</a> &gt; '+c.name+'</p><h1>'+c.name+'</h1>'+'<div class="form"'+(c.id==='sev1'?' id="monthly"':'')+'>';c.fields.forEach(function(x){var d=x[2],i;i=Array.isArray(d)?'<select id="f_'+x[0]+'">'+d.map(function(o){return'<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')+'</select>':'<input id="f_'+x[0]+'" type="'+(typeof d==='string'?'date':'number')+'" value="'+d+'" step="any" inputmode="decimal">';h+='<div class="fr"><label for="f_'+x[0]+'">'+x[1]+'</label><div>'+i+(x[3]?'<span class="u">'+x[3]+'</span>':'')+'</div></div>'});h+='</div><div class="btns"><button type="button" id="go">계산하기</button><button type="button" class="gray" id="rs">초기화</button></div><div class="result" id="gres" aria-live="polite"></div>'+ruleBasis(c.id)+SH+'<p class="note">'+(c.note||'')+'</p>'+(c.gd?c.gd.map(function(g){return'<h2>'+g[0]+'</h2><p>'+g[1]+'</p>'}).join(''):'')+(c.info?'<h2>계산 기준</h2><div class="scroll"><table><tr><th>구분</th><th>설명</th></tr>'+c.info.map(function(r){return'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div>':'')+relHtml(c.id);gen.innerHTML=h;if(editorial)gen.appendChild(editorial);$('go').onclick=runGen;$('rs').onclick=function(){var budget=document.getElementById('loan-month-budget');if(budget)budget.value='';var term=document.getElementById('loan-term-extra');if(term)term.value='12';renderGen(c)};gen.oninput=function(e){if(c.id==='ins4'&&e.target.id==='f_period')applyInsuranceRates();runGen()};
  if(c.id==='ins4'){$('f_period').value=insuranceDefault(koreaDay);applyInsuranceRates()}
  if(c.id==='ui'&&!['2025','2026'].includes(wageYear))$('f_uy').value='0';
  if(c.id==='annual')$('f_full').value='';
@@ -662,14 +668,24 @@ function initToolSearch(){
  input.closest('form').addEventListener('submit',function(e){e.preventDefault();filter();var first=list.querySelector('a');if(first)first.focus()});
 }
 initToolSearch();
-function calcH(){var v=+$("hMain").value,h=+$("hHpd").value,d=+$("hDpw").value,big=$("hBig"),rows=$("hRows"),w=$("hWarn");w.hidden=true;
-if(!(v>0)||!(h>0)||!(d>0)){big.textContent="값을 입력해 주세요";rows.innerHTML="";return}
-if(h>24||d>7||!Number.isInteger(d)){big.textContent="근로시간과 근무일수를 확인해 주세요";rows.innerHTML="";return}
-var wk=h*d,jh=Math.min(wk,40)/40*8,pay=v*jh,base="<dt>주 소정근로시간</dt><dd>"+wk.toFixed(1)+"시간</dd>";
-if(wk<15){big.textContent="주휴수당 0원";w.hidden=false;w.textContent="주 소정근로시간이 15시간 미만이면 주휴수당이 발생하지 않아요.";rows.innerHTML=base;return}
-if(!$("hFull").checked){big.textContent="이번 주 주휴수당 0원";w.hidden=false;w.textContent="정해진 근무일을 모두 채우지 않으면 그 주의 주휴수당은 발생하지 않아요. 개근하면 "+f(pay)+"을 받을 수 있어요."}else{big.textContent="주휴수당 "+f(pay)+" (주당)"}
-rows.innerHTML=base+"<dt>주휴시간</dt><dd>"+jh.toFixed(1)+"시간</dd><dt>주당 주휴수당 (개근 시)</dt><dd>"+f(pay)+"</dd><dt>월 환산 주휴수당</dt><dd>"+f(pay*365/7/12)+"</dd><dt>주휴수당 포함 주급</dt><dd>"+f(v*(wk+jh))+"</dd>"}
-["hMain","hHpd","hDpw","hFull"].forEach(function(i){$(i).addEventListener("input",calcH)});
+function weeklyRestResult(v,h,d,full,employed){
+ if(!(Number.isSafeInteger(v)&&v>0&&v<=1000000000000))return {error:'시급은 0원 초과, 1조 원 이하의 원 단위로 입력해 주세요.'};
+ var err=basicWorkHoursIssue(h,d);if(err)return {error:err};
+ var wk=h*d,jh=wk/5;
+ if(wk<15)return {wk:wk,jh:0,pay:0,reason:'일정이 매주 같고 주 소정근로시간이 15시간 미만이면 주휴수당이 발생하지 않아요.'};
+ if(!employed)return {wk:wk,jh:0,pay:0,reason:'이 계산에서는 해당 1주(7일) 동안 근로관계가 유지되지 않으면 주휴수당을 지급하지 않아요.'};
+ if(!full)return {wk:wk,jh:0,pay:0,reason:'이번 주 소정근로일에 결근했다면 주휴수당이 발생하지 않아요. 실제 주급은 결근한 시간에 따라 달라져요.'};
+ return {wk:wk,jh:jh,pay:v*jh,month:v*jh*365/7/12,weekly:v*(wk+jh)};
+}
+function calcH(){
+ var h=$('hHpd'),d=$('hDpw'),v=$('hMain'),r=weeklyRestResult(+v.value,+h.value,+d.value,$('hFull').checked,$('hEmployed')===NUL||$('hEmployed').checked);
+ var big=$('hBig'),rows=$('hRows'),w=$('hWarn');w.hidden=!(r.error||r.reason);w.textContent=r.error||r.reason||'';
+ if(r.error){big.textContent='입력값을 확인해 주세요';rows.innerHTML='';return}
+ big.textContent='이번 주 주휴수당 '+f(r.pay);
+ var base='<dt>주 소정근로시간</dt><dd>'+r.wk.toFixed(1)+'시간</dd><dt>적용 주휴시간</dt><dd>'+r.jh.toFixed(1)+'시간</dd>';
+ rows.innerHTML=base+(r.reason?'':'<dt>매주 같은 조건일 때 월평균 주휴수당</dt><dd>'+f(r.month)+'</dd><dt>주휴수당을 포함한 주급</dt><dd>'+f(r.weekly)+'</dd>');
+}
+['hMain','hHpd','hDpw','hFull','hEmployed'].forEach(function(i){$(i).addEventListener('input',calcH)});
 (function(){var n=L.filter(function(x){return!x.soon}).length,e=document.getElementById("cnt");if(!e)return;e.textContent=n;if(navigator.webdriver||window.matchMedia("(prefers-reduced-motion:reduce)").matches)return;var t0=null;function st(t){if(!t0)t0=t;var r=Math.min(1,(t-t0)/900);e.textContent=Math.round(n*(1-Math.pow(1-r,3)));if(r<1)requestAnimationFrame(st)}requestAnimationFrame(st)})();
 route();
 })();
