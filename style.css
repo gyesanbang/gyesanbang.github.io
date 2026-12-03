@@ -223,3 +223,33 @@ header nav a::after{bottom:4px}
 .rule-basis strong{color:var(--ink);margin-right:5px}
 .rule-basis ul{display:flex;flex-wrap:wrap;gap:0 16px;margin:5px 0 0;padding:0;list-style:none}
 .rule-basis a{display:inline-flex;align-items:center;min-height:40px}
+
+/* Consistent destination layout: navigation is shared and each page owns one main column. */
+.shell.site-shell{display:block;max-width:940px;padding:0 clamp(16px,3vw,32px)}
+body[data-page="home"] .shell.site-shell{max-width:1040px;padding:0 clamp(16px,4vw,36px)}
+#topnav{justify-content:center;gap:clamp(2px,2vw,18px)}
+#topnav a[aria-current]::after{transform:scaleX(1)}
+.site-shell h1[id],#tools{scroll-margin-top:16px}
+.site-shell #find-by-task:focus{outline:0}
+.site-shell h1+.form{margin-top:16px}
+.site-shell .form{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.site-shell h1+.lead{margin-top:9px;margin-bottom:16px}
+.tool-explainer{border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:24px 0;padding:0 15px}
+.tool-explainer summary{cursor:pointer;min-height:44px;padding:8px 0;font-weight:700}
+.tool-explainer .sb{margin:0;padding:8px 0 16px;border:none;background:transparent}
+.tool-next h2{margin-bottom:4px}
+#tool-catalog summary small{margin-left:8px;font-weight:500;color:var(--sub)}
+#tool-catalog:not([open]) .when-open,#tool-catalog[open] .when-closed{display:none}
+#tool-catalog .home-catalog-grid{margin-top:7px}
+#tool-catalog .catalog-group a{display:inline-flex;align-items:center;min-height:32px}
+@media (max-width:700px){
+ #topnav a{padding-inline:clamp(8px,4vw,16px)}
+ .site-shell .fr{grid-template-columns:1fr}
+ .site-shell .fr label{padding:7px 12px 0;background:none}
+ .site-shell .fr>div{padding:4px 12px 9px}
+ .site-shell .fr input,.site-shell .fr select{max-width:none}
+ #tool-catalog .catalog-group a{min-height:42px}
+}
+.site-shell .btns{flex-wrap:wrap}
+.site-shell .fr>div,.site-shell .fr input,.site-shell .fr select{min-width:0}
+@media (max-width:420px){.site-shell .btns button{padding-inline:clamp(14px,5vw,23px)}}

@@ -6,7 +6,20 @@ var wageText=function(n){return Number(n).toLocaleString('en-US');};
 
 var NUL=document.createElement("canvas");NUL.appendChild(document.createTextNode(""));var $=function(i){return document.getElementById(i)||NUL};var PG=document.body.getAttribute("data-page")||"home",BASE=PG==="home"?"":"../",SLUG={"wage": "wage-calculator", "holiday": "weekly-holiday-pay", "ordinary": "ordinary-wage", "ot": "overtime-pay", "annual": "annual-leave-days", "avgw": "average-wage", "loan": "loan-repayment", "cardinst": "card-installment", "shopbudget": "shopping-budget", "leave": "annual-leave-pay", "idle": "business-suspension-pay", "mat": "maternity-leave-pay", "daily": "prorated-pay", "dismiss": "dismissal-pay", "late": "late-payment-interest", "sev1": "severance-pay", "dc": "retirement-pension-dc", "sevtax": "severance-tax", "ui": "unemployment-benefit", "ins4": "insurance", "comp": "compound-interest", "rate": "interest-rate", "fx": "usd-cash-rate", "gold": "gold-price", "army": "military-service", "scan": "scan-converter", "imgconv": "image-converter", "pdfconv": "pdf-converter", "contract": "labor-contract", "privacy": "privacy", "terms": "terms", "about": "about", "contact": "contact"},U=function(i){return i==="home"?(BASE||"./"):BASE+SLUG[i]+"/"};
 var ids=["home","wage","holiday","gen","scan","imgconv","pdfconv","contract","fx","cardinst","shopbudget","privacy","terms","about","contact"],ttl={fx:"현금시세 (달러) · 계산방",contract:"근로계약서 자동작성 · 계산방",imgconv:"이미지 변환 · 계산방",pdfconv:"PDF 변환 · 계산방",scan:"스캔 변환 · 계산방",holiday:"주휴수당 계산기 · 계산방",home:"계산방 · 생활 계산기 모음",wage:"임금 계산기 (시급·월급) · 계산방",privacy:"개인정보처리방침 · 계산방",terms:"이용약관 · 계산방",about:"운영자 소개 · 계산방",contact:"문의하기 · 계산방"};
-function route(){var h=PG,c=L.find(function(x){return x.id===h}),id=c&&!c.page?"gen":ids.indexOf(h)>0&&h!=="gen"?h:"home";if(id==="gen")renderGen(c);ids.forEach(function(i){$(i).hidden=i!==id});document.querySelectorAll("aside a,#topnav a").forEach(function(a){a.classList.toggle("on",a.dataset.id===h||a.dataset.c===String(c&&c.cat))});document.querySelector(".shell").classList.toggle("ads",id==="home"||id==="gen"||id==="wage"||id==="holiday"||id==="scan"||id==="imgconv"||id==="pdfconv"||id==="contract"||id==="fx");var sb=$("sb");sb.innerHTML=id==="gen"?(c.ex||""):(SB[id]||"");sb.hidden=!sb.innerHTML;var tb=document.querySelector('#'+id+' .tabs[data-t]');if(tb)tb.innerHTML=tabsHtml(id);document.querySelectorAll('a[href^="#"]').forEach(function(a){var k=a.getAttribute('href').slice(1);if(k==='')a.setAttribute('href',U('home'));else if(SLUG[k])a.setAttribute('href',U(k))});if(id==="wage"){$("main").value=statutoryWage;$("minw").value=statutoryWage;calc()}if(id==="holiday")calcH();if(id==="fx")fxInit()}
+function route(){
+ var h=PG,c=L.find(function(x){return x.id===h}),id=c&&!c.page?'gen':ids.indexOf(h)>0&&h!=='gen'?h:'home';
+ if(id==='gen')renderGen(c);
+ ids.forEach(function(i){$(i).hidden=i!==id});
+ var sb=document.getElementById('sb');
+ if(sb){
+  sb.innerHTML=id==='gen'?(c.ex||''):(SB[id]||'');
+  var outer=sb.closest('.tool-explainer');if(outer)outer.hidden=!sb.innerHTML.trim();
+ }
+ if(id==='wage'){$('main').value=statutoryWage;$('minw').value=statutoryWage;calc()}
+ if(id==='holiday')calcH();
+ if(id==='fx')fxInit();
+}
+
 
 var mode=1,f=function(n){return Math.round(n).toLocaleString("ko-KR")+"원"};
 function setMode(m){mode=m;$("m1").setAttribute("aria-pressed",m===1);$("m2").setAttribute("aria-pressed",m===2);
@@ -277,8 +290,11 @@ D('gold',3,'금 환산 계산기',[['usd','국제 금 시세 (달러/트로이�
 D('army',4,'전역일 계산기',[['start','입대일','2025-03-10'],['svc','복무기간',[[18,'육군·해병대 18개월'],[20,'해군 20개월'],[21,'공군·사회복무 21개월']]]],function(v){if(isNaN(v.start))return{big:'입대일을 입력해 주세요',rows:[]};var m=v.svc,e=new Date(v.start);e.setMonth(e.getMonth()+m);e.setDate(e.getDate()-1);var T=new Date();T.setHours(0,0,0,0);var tot=Math.round((e-v.start)/864e5)+1,p=Math.round((T-v.start)/864e5)+1;return{big:'전역일 '+e.toLocaleDateString('ko-KR'),rows:[['복무일수',tot+'일'],['경과일수',Math.max(0,p)+'일'],['남은 일수',Math.max(0,tot-p)+'일'],['진행률',Math.min(100,Math.max(0,p/tot*100)).toFixed(1)+'%']]}},'기본 복무기간 기준이며 복무 단축·가산 등은 반영하지 않았어요.',null,'<h3>계산 방법</h3><p>전역일 = 입대일 + 복무개월수 − 1일<br>진행률 = 경과일수 ÷ 총 복무일수 × 100</p><h3>계산 예시</h3><p>2025-03-10 입대, 18개월 → 전역 예정일 2026-09-09</p>',[['전역일 계산법','입대일에 복무개월수를 더한 날의 전날이 전역 예정일이에요. 입대일을 1일째로 세기 때문이에요. 복무 중 진급과 휴가 사용에 따라 실제 전역일은 이 계산과 다를 수 있어요.'],['복무기간','복무기간은 군별로 달라요. 이 계산기는 육군·해병대 18개월, 해군 20개월, 공군·사회복무 21개월을 기본으로 했어요. 제도는 바뀔 수 있으니 병무청에서 본인에게 적용되는 기간을 꼭 확인하세요.'],['진행률과 남은 일수','입대일부터 오늘까지 경과일수를 세어 진행률을 계산해요. 입대일이 오늘보다 미래면 경과일수는 0일로 표시돼요. 휴가나 특별 사유로 복무일수가 바뀌는 것은 반영하지 않아요.'],['정확한 전역일 확인','공식 전역 예정일은 본인이 소속된 부대와 병무청 안내를 기준으로 해요. 이 계산기의 결과는 대략적인 일정을 가늠하는 참고용이에요.']]),
 P('scan',5,'스캔 변환'),P('imgconv',5,'이미지 변환'),P('pdfconv',5,'PDF 변환'),P('contract',5,'근로계약서 자동작성')];
 var REL={ordinary:['wage','ot'],ot:['ordinary','wage','holiday'],leave:['annual','ordinary','avgw'],annual:['leave','avgw','sev1'],idle:['avgw','ordinary','dismiss'],mat:['ordinary','ins4'],avgw:['sev1','idle','ui'],daily:['wage','ordinary'],dismiss:['ordinary','ui','sev1'],late:['wage','avgw','sev1'],sev1:['avgw','sevtax','dc'],dc:['sev1','sevtax','comp'],sevtax:['sev1','dc'],ui:['avgw','sev1','dismiss'],ins4:['wage','sev1'],comp:['rate','loan','dc'],rate:['comp','loan','gold'],loan:['rate','comp','ins4'],gold:['fx','rate','comp']};
-function relHtml(i){var a=REL[i];if(!a)return'';var l=a.map(function(k){return L.find(function(x){return x.id===k})}).filter(Boolean);if(!l.length)return'';return'<h2>함께 쓰는 계산기</h2><div class="tabs">'+l.map(function(t){return'<a href="#'+t.id+'">'+t.name+'</a>'}).join('')+'</div>'}
-function tabsHtml(i){var t=L.find(function(x){return x.id===i});if(!t)return'';return L.filter(function(x){return x.cat===t.cat&&!x.soon}).map(function(x){return'<a href="#'+x.id+'"'+(x===t?' class="on"':'')+'>'+x.name+'</a>'}).join('')}
+function relHtml(id){
+ var links=(REL[id]||[]).map(function(key){return L.find(function(x){return x.id===key})}).filter(Boolean);
+ if(!links.length)return'';
+ return '<h2>함께 쓰는 계산기</h2><div class="flow-related">'+links.slice(0,3).map(function(t){return'<a href="'+U(t.id)+'">'+t.name+'</a>'}).join('')+'</div>';
+}
 function bindLoanForm(c,gen){
  $('go').onclick=function(){
   runGen();var out=$('gres');out.focus({preventScroll:true});out.scrollIntoView({block:'start'});
@@ -292,7 +308,7 @@ function bindLoanForm(c,gen){
 }
 function renderGen(c){G=c;var gen=$("gen");
  if(c.id==='loan'&&gen.hasAttribute('data-loan-static')){bindLoanForm(c,gen);return}
- var compact=!!ruleAttrs[c.id],editorial=gen.querySelector("[data-calculator-editorial]");var cf=L.find(function(x){return x.cat===c.cat&&!x.soon}),h='<p class="crumb"><a href="'+U('home')+'">홈</a> &gt; <a href="'+U(cf.id)+'">'+CATS[c.cat]+'</a> &gt; '+c.name+'</p><h1>'+c.name+'</h1>'+(compact?'':'<div class="tabs">'+L.filter(function(x){return x.cat===c.cat&&!x.soon}).map(function(t){return'<a href="'+U(t.id)+'"'+(t===c?' class="on"':'')+'>'+t.name+'</a>'}).join('')+'</div>')+'<div class="form"'+(c.id==='sev1'?' id="monthly"':'')+'>';c.fields.forEach(function(x){var d=x[2],i;i=Array.isArray(d)?'<select id="f_'+x[0]+'">'+d.map(function(o){return'<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')+'</select>':'<input id="f_'+x[0]+'" type="'+(typeof d==='string'?'date':'number')+'" value="'+d+'" step="any" inputmode="decimal">';h+='<div class="fr"><label for="f_'+x[0]+'">'+x[1]+'</label><div>'+i+(x[3]?'<span class="u">'+x[3]+'</span>':'')+'</div></div>'});h+='</div><div class="btns"><button type="button" id="go">계산하기</button><button type="button" class="gray" id="rs">초기화</button></div><div class="result" id="gres" aria-live="polite"></div>'+ruleBasis(c.id)+SH+'<p class="note">'+(c.note||'')+'</p>'+(c.gd?c.gd.map(function(g){return'<h2>'+g[0]+'</h2><p>'+g[1]+'</p>'}).join(''):'')+(c.info?'<h2>계산 기준</h2><div class="scroll"><table><tr><th>구분</th><th>설명</th></tr>'+c.info.map(function(r){return'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div>':'')+relHtml(c.id);gen.innerHTML=h;if(editorial)gen.appendChild(editorial);$('go').onclick=runGen;$('rs').onclick=function(){var budget=document.getElementById('loan-month-budget');if(budget)budget.value='';var term=document.getElementById('loan-term-extra');if(term)term.value='12';renderGen(c)};gen.oninput=function(e){if(c.id==='ins4'&&e.target.id==='f_period')applyInsuranceRates();runGen()};
+ var editorial=gen.querySelector("[data-calculator-editorial]");var cf=L.find(function(x){return x.cat===c.cat&&!x.soon}),h='<p class="crumb"><a href="'+U('home')+'">홈</a> &gt; <a href="'+U(cf.id)+'">'+CATS[c.cat]+'</a> &gt; '+c.name+'</p><h1>'+c.name+'</h1>'+'<div class="form"'+(c.id==='sev1'?' id="monthly"':'')+'>';c.fields.forEach(function(x){var d=x[2],i;i=Array.isArray(d)?'<select id="f_'+x[0]+'">'+d.map(function(o){return'<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')+'</select>':'<input id="f_'+x[0]+'" type="'+(typeof d==='string'?'date':'number')+'" value="'+d+'" step="any" inputmode="decimal">';h+='<div class="fr"><label for="f_'+x[0]+'">'+x[1]+'</label><div>'+i+(x[3]?'<span class="u">'+x[3]+'</span>':'')+'</div></div>'});h+='</div><div class="btns"><button type="button" id="go">계산하기</button><button type="button" class="gray" id="rs">초기화</button></div><div class="result" id="gres" aria-live="polite"></div>'+ruleBasis(c.id)+SH+'<p class="note">'+(c.note||'')+'</p>'+(c.gd?c.gd.map(function(g){return'<h2>'+g[0]+'</h2><p>'+g[1]+'</p>'}).join(''):'')+(c.info?'<h2>계산 기준</h2><div class="scroll"><table><tr><th>구분</th><th>설명</th></tr>'+c.info.map(function(r){return'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div>':'')+relHtml(c.id);gen.innerHTML=h;if(editorial)gen.appendChild(editorial);$('go').onclick=runGen;$('rs').onclick=function(){var budget=document.getElementById('loan-month-budget');if(budget)budget.value='';var term=document.getElementById('loan-term-extra');if(term)term.value='12';renderGen(c)};gen.oninput=function(e){if(c.id==='ins4'&&e.target.id==='f_period')applyInsuranceRates();runGen()};
  if(c.id==='ins4'){$('f_period').value=insuranceDefault(koreaDay);applyInsuranceRates()}
  if(c.id==='ui'&&!['2025','2026'].includes(wageYear))$('f_uy').value='0';
  if(c.id==='annual')$('f_full').value='';
@@ -398,17 +414,30 @@ function runGen(){
   $('f_full').closest('.fr').hidden=!applies||!valid||y>=1&&v.att!==2;
  }
  var err=generalInputIssue(G,v),r=err?badRule(err):G.fn(v);if(G.id==='loan')loanCompare(r.cases,v);var sampleRule=ruleAttrs[G.id]&&r.rows.length&&(G.id==='ins4'?v.pay===3000000&&v.period<3:G.fields.every(function(x){return v[x[0]]===(Array.isArray(x[2])?x[2][0][0]:x[2])}));$('gres').innerHTML=(sampleRule?'<div class="result-badge">기본 입력값으로 계산한 예시</div>':'')+(G.id==='loan'&&r.cases?'<div class="result-badge">'+(isLoanExample(v)?'예시 결과 · 위 대출 조건을 내 조건으로 바꿔 보세요.':'입력한 대출 조건으로 계산한 결과')+'</div>':'')+'<div class="big">'+r.big+'</div><dl class="rows">'+r.rows.map(function(a){return'<dt>'+a[0]+'</dt><dd>'+a[1]+'</dd>'}).join('')+'</dl>'+(r.warn?'<div class="warn">'+r.warn+'</div>':'')}
-function build(){
- var side='',nav='';
- CATS.forEach(function(c,i){
-   var items=L.filter(function(x){return x.cat===i}),first=items.find(function(x){return!x.soon});
-   side+='<h4>'+c+'</h4>';
-   items.forEach(function(x){side+=x.soon?'<span class="s">'+x.name+' (준비 중)</span>':'<a data-id="'+x.id+'" href="'+U(x.id)+'">'+x.name+'</a>'});
-   if(first)nav+='<a data-c="'+i+'" href="'+U(first.id)+'">'+c+'</a>';
+function initSiteNavigation(){
+ if(PG!=='home')return;
+ var toolSection=document.getElementById('tools'),catalog=document.getElementById('tool-catalog');
+ if(!toolSection||!catalog)return;
+ var heading=toolSection.querySelector('h2'),menu=document.querySelector('#topnav [data-open-tools]');
+ function showDirectory(focus){
+  catalog.open=true;
+  if(focus){toolSection.scrollIntoView({block:'start'});if(heading)heading.focus({preventScroll:true})}
+ }
+ function syncDirectory(){
+  if(location.hash==='#tools'){showDirectory(false);if(menu)menu.setAttribute('aria-current','location')}
+  else if(menu)menu.removeAttribute('aria-current');
+ }
+ document.querySelectorAll('[data-open-tools]').forEach(function(link){
+  link.addEventListener('click',function(e){
+   if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+   // If we are already on this hash, native navigation may not do anything.
+   showDirectory(false);
+   if(location.hash==='#tools'){e.preventDefault();showDirectory(true)}
+   else requestAnimationFrame(function(){showDirectory(true)});
+  });
  });
- $('side').innerHTML=side;
- if(ruleAttrs[PG])$('topnav').innerHTML='<a href="'+U('wage')+'#wage-start">급여 검산</a><a href="'+U('loan')+'#loan-start">대출·할부</a><a href="'+U('home')+'#tools">전체 도구</a>';
- else if(PG!=='home'&&!$('topnav').hasAttribute('data-task-nav'))$('topnav').innerHTML=nav;
+ window.addEventListener('hashchange',syncDirectory);
+ syncDirectory();
 }
 document.addEventListener('click',function(e){var b=e.target.closest('.kk,.cp');if(!b)return;var u=location.href;if(b.classList.contains('kk')&&navigator.share&&/^https?:$/.test(location.protocol)){navigator.share({title:document.title,url:u}).catch(function(){});return}var ok=function(){b.textContent='링크를 복사했어요'},no=function(){b.textContent='주소창의 링크를 복사해 주세요'};try{navigator.clipboard.writeText(u).then(ok,no)}catch(x){no()}});
 var SI=null,SC=$('sc'),SG=SC.getContext('2d',{willReadFrequently:true});
@@ -615,7 +644,7 @@ async function fxLoad(){
 function fxInit(){fxCalc();if(!FXL){FXL=true;fxLoad()}}
 $('x_r').addEventListener('input',function(){FXVersion++;FXOrigin=null;$('xld').disabled=false;$('xst').textContent=$('x_r').value?'직접 입력한 기준 환율로 계산 중이에요.':'은행의 매매기준율을 입력하거나 참고 환율을 불러오세요.';fxCalc()});
 ['x_a','x_b','x_s'].forEach(function(i){$(i).addEventListener('input',fxCalc)});$('xld').onclick=fxLoad;
-build();
+initSiteNavigation();
 function initToolSearch(){
  var input=document.getElementById('tool-search'),list=document.getElementById('tool-search-results'),status=document.getElementById('tool-search-status');
  if(!input||!list||!status)return;
@@ -645,4 +674,4 @@ rows.innerHTML=base+"<dt>주휴시간</dt><dd>"+jh.toFixed(1)+"시간</dd><dt>�
 route();
 })();
 
-if(location.protocol==="file:"){document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href");if(h&&!/^[a-z]+:|^#/i.test(h)&&/\/$/.test(h)){e.preventDefault();location.href=a.href+"index.html"}})}
+if(location.protocol==="file:"){document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href");if(h&&!/^[a-z]+:|^#/i.test(h)){var url=new URL(a.href);if(url.pathname.endsWith('/')){e.preventDefault();url.pathname+='index.html';location.href=url.href}}})}

@@ -235,7 +235,7 @@ test('pending FX response cannot overwrite a manual rate and a failed fetch cann
  const $=id=>el[id]??(el[id]={value:'',textContent:'',innerHTML:'',disabled:false,addEventListener(t,fn){handlers[id]=fn}});
  let pending, endpoint;
  const ctx=vm.createContext({$,fetch:(u)=>{endpoint=u;return new Promise((resolve,reject)=>pending={resolve,reject})},AbortController,setTimeout,clearTimeout,usableNumber:(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b,f:n=>String(n)+'원'});
- vm.runInContext(excerpt('var FXL=false','build();'),ctx);
+ vm.runInContext(excerpt('var FXL=false','initSiteNavigation();'),ctx);
  const first=ctx.fxLoad();
  assert.match(endpoint,/providers=ecb/);
  $('x_r').value='1350';handlers.x_r();
