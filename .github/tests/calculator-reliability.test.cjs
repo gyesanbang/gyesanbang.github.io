@@ -37,3 +37,20 @@ test('image converter replaces prior file state and ignores stale decodes',async
  assert.equal(h.ctx.IC.length,0);assert.equal(h.events.includes('convert'),false);
  const c=h.select('if','good.png');c.resolve([{im:{},name:'good.png'}]);await flush();assert.equal(h.ctx.IC[0].name,'good.png');
 });
+
+test('paycheck keeps gross discrepancy separate from actual deposit discrepancy',()=>{
+ const f=vm.runInNewContext(excerpt('function readOptionalWon(','function updatePaycheck(')+';({readOptionalWon,paycheckAmounts})');
+ const x=f.paycheckAmounts(2156880,150000,2300000,200000,2090000);
+ assert.equal(x.expected,2306880);assert.equal(x.grossGap,-6880);assert.equal(x.net,2100000);assert.equal(x.depositGap,-10000);
+ const y=f.paycheckAmounts(2156880,null,2156880,null,null);
+ assert.equal(y.grossGap,0);assert.equal(y.net,null);assert.equal(y.depositGap,null);
+ assert.equal(f.readOptionalWon(''),null);assert.equal(f.readOptionalWon('0'),0);assert.ok(Number.isNaN(f.readOptionalWon('-1')));
+});
+test('loan budget counts qualifying months, with principal included at maturity',()=>{
+ const f=vm.runInNewContext(excerpt('function loanCases(','function loanCompare(')+';({loanCases,loanMonthsOver})');
+ const rows=f.loanCases({p:12000000,r:6,y:1});
+ assert.deepEqual(Array.from(rows,(c,k)=>f.loanMonthsOver(c,k,1050000)),[0,2,1]);
+ assert.equal(f.loanMonthsOver(rows[0],0,1032797),0);assert.equal(f.loanMonthsOver(rows[0],0,1032796),12);
+ assert.equal(f.loanMonthsOver(rows[2],2,12060000),0);
+ const one=f.loanCases({p:12000000,r:6,y:1/12});assert.equal(f.loanMonthsOver(one[2],2,1050000),1);
+});
