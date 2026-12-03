@@ -651,22 +651,52 @@ function fxInit(){fxCalc();if(!FXL){FXL=true;fxLoad()}}
 $('x_r').addEventListener('input',function(){FXVersion++;FXOrigin=null;$('xld').disabled=false;$('xst').textContent=$('x_r').value?'직접 입력한 기준 환율로 계산 중이에요.':'은행의 매매기준율을 입력하거나 참고 환율을 불러오세요.';fxCalc()});
 ['x_a','x_b','x_s'].forEach(function(i){$(i).addEventListener('input',fxCalc)});$('xld').onclick=fxLoad;
 initSiteNavigation();
+var TOOL_ALIASES={
+ wage:'월급|시급|급여명세서|월급 검산|월급 확인|시급 월급 환산|최저임금',holiday:'알바 주휴|주휴 수당|주휴',ordinary:'통상 시급|고정 상여금|통상 임금',
+ ot:'잔업|초과 근무|연장 근로|휴일 근무|야간 수당',annual:'연차 개수|연차 일수|연차 며칠',leave:'연차 수당|연차 미사용|남은 연차 수당',
+ avgw:'평균 임금|3개월 평균 임금',daily:'급여 일할|월급 일할|중간 입사 월급',idle:'회사 휴업|휴업 급여',mat:'출산 휴가|산전후 휴가|미숙아',
+ dismiss:'해고 수당|해고 통보',late:'임금 체불|체불 이자',sev1:'퇴직금|퇴사 정산',dc:'퇴직 연금|DC 퇴직연금',sevtax:'퇴직금 세금|퇴직 세금',
+ ui:'실업 급여|구직 급여',ins4:'보험료 공제|국민연금|건강보험|4대 보험',loan:'대출 이자|대출 상환|대출 월 납입|월 상환액|원리금균등',
+ shopbudget:'구매 예산|배송비|쿠폰|결제 금액',cardinst:'카드 할부|할부 수수료|무이자 할부',
+ rate:'예적금 이자|예금 이자|적금 이자|예금 금리|적금 금리',comp:'복리 이자|복리 수익',fx:'환율|달러 환율|달러 환전|달러 현찰|미국 달러|USD',
+ gold:'금 시세|금 한 돈|금 가격',army:'전역 날짜|전역일|군 복무|제대일|제대 날짜',
+ pdfconv:'사진 PDF 변환|사진 PDF|사진 합치기|이미지 PDF|PDF 만들기',imgconv:'JPG PNG WEBP|사진 용량|사진 형식|사진 변환',
+ scan:'서류 스캔|문서 스캔|사진 스캔',contract:'근로 계약서|표준 근로계약서|알바 계약서'
+};
+function toolTerms(str){return str.normalize('NFKC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)}
+function compactTool(str){return toolTerms(str).join('').replace(/(?:계산기|계산)$/u,'')}
+function searchTools(query,entries){
+ var tokens=toolTerms(query).map(function(v){return v.replace(/(?:계산기|계산)$/u,'')}).filter(Boolean),full=tokens.join('');
+ if(!full)return [];
+ return entries.map(function(e,index){
+  var names=[e.name,e.title||e.name].map(compactTool);
+  var aliases=(TOOL_ALIASES[e.id]||'').split('|').map(compactTool).filter(Boolean), parts=names.concat(aliases);
+  var score=0;
+  if(names.includes(full))score=400;
+  else if(aliases.includes(full))score=300;
+  else if(names.some(function(v){return v.includes(full)}))score=200;
+  else if(aliases.some(function(v){return v.includes(full)}))score=150;
+  else if(tokens.length>1&&tokens.every(function(t){return parts.some(function(v){return v.includes(t)})}))score=100;
+  return {entry:e,score:score,index:index};
+ }).filter(function(m){return m.score>0}).sort(function(a,b){return b.score-a.score||a.index-b.index}).map(function(m){return m.entry});
+}
 function initToolSearch(){
  var input=document.getElementById('tool-search'),list=document.getElementById('tool-search-results'),status=document.getElementById('tool-search-status');
  if(!input||!list||!status)return;
- var aliases={wage:'월급 시급 최저임금 급여명세서',holiday:'알바 주휴',loan:'대출 이자 상환 월납입',shopbudget:'예산 배송비 쿠폰 결제',cardinst:'카드 할부 무이자',pdfconv:'사진 합치기 pdf 증빙 서류',imgconv:'jpg png webp 용량 사진',scan:'서류 스캔 문서 사진',sev1:'퇴직금 퇴사 정산',dismiss:'해고예고수당 해고수당 해고 통보',ordinary:'통상임금 고정상여금 통상시급',mat:'출산휴가 산전후 미숙아',ins4:'보험료 공제 국민연금 건강보험',ui:'실업급여 구직급여'};
- function norm(t){return t.toLowerCase().replace(/[\s·()·-]+/g,'')}
- var candidates=L.filter(function(x){return !x.soon&&SLUG[x.id]});
+ var catalog=document.getElementById('tool-catalog'),labels=new Map();
+ if(catalog)catalog.querySelectorAll('a[href]').forEach(function(a){labels.set(a.getAttribute('href'),a.textContent.trim())});
+ var candidates=L.filter(function(x){return !x.soon&&SLUG[x.id]}).map(function(x){return {id:x.id,name:x.name,title:labels.get(U(x.id))||x.name}});
  function filter(){
-   var raw=input.value.trim().toLowerCase(),terms=raw.split(/\s+/).map(norm).filter(Boolean);list.replaceChildren();
-   if(!terms.length){status.textContent='';return}
-   var matches=candidates.filter(function(x){var hay=norm(x.name+' '+(aliases[x.id]||''));return terms.every(function(t){return hay.includes(t)})});
-   status.textContent=matches.length?matches.length+'개 도구를 찾았어요.':'일치하는 도구가 없어요. 월급, 주휴, PDF처럼 짧은 말로 다시 찾아보세요.';
-   matches.forEach(function(x){var li=document.createElement('li'),a=document.createElement('a');a.href=U(x.id);a.textContent=x.name;li.appendChild(a);list.appendChild(li)});
+   var raw=input.value.trim();list.replaceChildren();
+   if(!raw){status.textContent='';return}
+   var matches=searchTools(raw,candidates);
+   status.textContent=matches.length?matches.length+'개 도구를 찾았어요.':'일치하는 도구가 없어요. 짧은 검색어로 다시 찾거나 아래 전체 목록을 확인해 보세요.';
+   matches.forEach(function(x){var li=document.createElement('li'),a=document.createElement('a');a.href=U(x.id);a.textContent=x.title;li.appendChild(a);list.appendChild(li)});
  }
- input.addEventListener('input',filter);
+ input.addEventListener('input',function(e){if(!e.isComposing)filter()});
+ input.addEventListener('compositionend',filter);
  var form=input.closest('form');
- form.addEventListener('submit',function(e){e.preventDefault();filter();var first=list.querySelector('a');if(first)first.focus()});
+ form.addEventListener('submit',function(e){e.preventDefault();filter();var first=list.querySelector('a');if(first)first.focus();else if(catalog&&input.value.trim())catalog.open=true});
  form.hidden=false;
 }
 initToolSearch();
