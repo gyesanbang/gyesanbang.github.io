@@ -98,7 +98,7 @@ for(y=0;y<h;y++){var y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);for(x=0;x<w;x++){va
 SG.putImageData(im,0,0);SC.hidden=false}
 $('sdi').onclick=function(){if(SI)SC.toBlob(function(b){dl(b,'scan.png')})};
 $('sdp').onclick=function(){if(!SI)return;var u=atob(SC.toDataURL('image/jpeg',.9).split(',')[1]),a=new Uint8Array(u.length),i;for(i=0;i<u.length;i++)a[i]=u.charCodeAt(i);dl(mkpdf(a,SC.width,SC.height),'scan.pdf')};
-function loadImgs(fs){return Promise.all([].map.call(fs,function(f){return new Promise(function(ok,no){var im=new Image();im.onload=function(){ok({im:im,name:f.name})};im.onerror=no;im.src=URL.createObjectURL(f)})}))}
+function loadImgs(fs,revokeAfterDecode){return Promise.all([].map.call(fs,function(f){return new Promise(function(ok,no){var im=new Image(),src=URL.createObjectURL(f);function release(){if(revokeAfterDecode)URL.revokeObjectURL(src)}im.onload=function(){release();ok({im:im,name:f.name})};im.onerror=function(e){release();no(e)};im.src=src})}))}
 function kb(n){return n>1048576?(n/1048576).toFixed(1)+'MB':Math.round(n/1024)+'KB'}
 var IC=[];
 $('if').onchange=function(){loadImgs(this.files).then(function(a){IC=a;icR()},function(){$('ilist').textContent='이미지를 열 수 없는 파일이 있어요.'})};
@@ -107,9 +107,25 @@ function icR(){var fm=$('ifm').value,q=$('ifq').value/100,mw=+$('ifw').value,box
 IC.forEach(function(o){var w=o.im.width,h=o.im.height,row=document.createElement('div');row.style.cssText='display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--line);background:var(--surface);padding:10px 14px;margin-bottom:6px';var nm=document.createElement('span');nm.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0';nm.textContent=o.name+' 변환 중...';row.appendChild(nm);box.appendChild(row);
 if(mw>0&&w>mw){h=Math.round(h*mw/w);w=mw}var c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d');if(fm!=='image/png'){g.fillStyle='#fff';g.fillRect(0,0,w,h)}g.drawImage(o.im,0,0,w,h);
 c.toBlob(function(b){if(!b||box.dataset.t!=String(tk))return;var ex=b.type==='image/png'?'png':b.type==='image/webp'?'webp':'jpg',out=o.name.replace(/\.[^.]+$/,'')+'.'+ex;nm.textContent=out+' ('+w+'×'+h+', '+kb(b.size)+')';var bt=document.createElement('button');bt.type='button';bt.textContent='저장';bt.style.cssText='padding:8px 18px;border:0;border-radius:4px;background:var(--bar);color:#fff;font:inherit;font-weight:700;cursor:pointer';bt.onclick=function(){dl(b,out)};row.appendChild(bt)},fm,q)})}
-var PF=[];
-$('pf').onchange=function(){loadImgs(this.files).then(function(a){PF=a;pfR()},function(){$('plist').textContent='이미지를 열 수 없는 파일이 있어요.'})};
-function pfR(){var box=$('plist');box.innerHTML='';PF.forEach(function(o,i){var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);background:var(--surface);padding:8px 14px;margin-bottom:6px';var nm=document.createElement('span');nm.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1';nm.textContent=(i+1)+'. '+o.name;row.appendChild(nm);
+var PF=[],pfGeneration=0;
+function pfStatus(message,canSave){$('pf-status').textContent=message;$('pgo').disabled=!canSave}
+$('pf').onchange=function(){
+  var generation=++pfGeneration,files=Array.from(this.files);
+  // The list, not the file input, now owns this selection. Allow selecting the same files again.
+  this.value='';
+  PF=[];
+  if(!files.length){pfR();return}
+  $('plist').innerHTML='';
+  pfStatus('이미지를 불러오는 중이에요.',false);
+  loadImgs(files,true).then(function(a){
+    if(generation!==pfGeneration)return;
+    PF=a;pfR();
+  },function(){
+    if(generation!==pfGeneration)return;
+    pfStatus('열 수 없는 이미지가 있어요. JPG나 PNG로 저장한 뒤, 합칠 파일을 모두 다시 선택해 주세요.',false);
+  });
+};
+function pfR(){var box=$('plist');box.innerHTML='';pfStatus(PF.length?'이미지 '+PF.length+'장을 선택했어요.':'먼저 이미지를 선택해 주세요.',PF.length>0);PF.forEach(function(o,i){var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);background:var(--surface);padding:8px 14px;margin-bottom:6px';var nm=document.createElement('span');nm.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1';nm.textContent=(i+1)+'. '+o.name;row.appendChild(nm);
 [['위로',-1],['아래로',1],['삭제',0]].forEach(function(a){var b=document.createElement('button');b.type='button';b.textContent=a[0];b.style.cssText='padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--soft);color:var(--ink);font:inherit;font-size:13px;cursor:pointer';b.onclick=function(){if(a[1]===0)PF.splice(i,1);else{var j=i+a[1];if(j<0||j>=PF.length)return;var t=PF[i];PF[i]=PF[j];PF[j]=t}pfR()};row.appendChild(b)});box.appendChild(row)})}
 function mkpdf2(pg){var en=new TextEncoder(),P=[],o=0,X=[],n=pg.length,i,k;function ad(x){var b=typeof x==='string'?en.encode(x):x;P.push(b);o+=b.length}function ob(id,s){X[id]=o;ad(id+' 0 obj\n'+s+'\nendobj\n')}
 ad('%PDF-1.4\n');ob(1,'<</Type/Catalog/Pages 2 0 R>>');var kids=[];for(k=0;k<n;k++)kids.push((3+3*k)+' 0 R');ob(2,'<</Type/Pages/Kids['+kids.join(' ')+']/Count '+n+'>>');
@@ -117,7 +133,7 @@ for(k=0;k<n;k++){var p=pg[k],pid=3+3*k,iid=4+3*k,cid=5+3*k;ob(pid,'<</Type/Page/
 X[iid]=o;ad(iid+' 0 obj\n<</Type/XObject/Subtype/Image/Width '+p.w+'/Height '+p.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+p.j.length+'>>\nstream\n');ad(p.j);ad('\nendstream\nendobj\n');
 var c='q '+p.iw+' 0 0 '+p.ih+' '+p.x+' '+p.y+' cm /I Do Q';ob(cid,'<</Length '+c.length+'>>\nstream\n'+c+'\nendstream')}
 var N=3+3*n,x=o,t='xref\n0 '+N+'\n0000000000 65535 f \n';for(i=1;i<N;i++)t+=('0000000000'+X[i]).slice(-10)+' 00000 n \n';ad(t+'trailer\n<</Size '+N+'/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF');return new Blob(P,{type:'application/pdf'})}
-$('pgo').onclick=function(){if(!PF.length){$('plist').textContent='먼저 이미지를 선택해 주세요.';return}var a4=$('pfs').value==='a4',pg=PF.map(function(o){var s=Math.min(1,2400/Math.max(o.im.width,o.im.height)),w=Math.round(o.im.width*s),h=Math.round(o.im.height*s),c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(o.im,0,0,w,h);var u=atob(c.toDataURL('image/jpeg',.88).split(',')[1]),j=new Uint8Array(u.length),i;for(i=0;i<u.length;i++)j[i]=u.charCodeAt(i);
+$('pgo').onclick=function(){if(!PF.length||this.disabled)return;var a4=$('pfs').value==='a4',pg=PF.map(function(o){var s=Math.min(1,2400/Math.max(o.im.width,o.im.height)),w=Math.round(o.im.width*s),h=Math.round(o.im.height*s),c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(o.im,0,0,w,h);var u=atob(c.toDataURL('image/jpeg',.88).split(',')[1]),j=new Uint8Array(u.length),i;for(i=0;i<u.length;i++)j[i]=u.charCodeAt(i);
 var pw=595,ph=a4?842:Math.round(595*h/w),k=Math.min(pw/w,ph/h),iw=w*k,ih=h*k;return{j:j,w:w,h:h,pw:pw,ph:ph,iw:iw.toFixed(2),ih:ih.toFixed(2),x:((pw-iw)/2).toFixed(2),y:((ph-ih)/2).toFixed(2)}});dl(mkpdf2(pg),'images.pdf')};
 var KF=[['bz','사업체명','text',''],['ceo','대표자','text',''],['ad','사업장 주소','text',''],['wk','근로자 이름','text',''],['wa','근로자 주소','text',''],['ty','계약 기간','sel',['기간의 정함이 없음','기간의 정함이 있음']],['sd','근로 시작일','date',''],['ed','근로 종료일 (기간이 있을 때)','date',''],['pl','근무 장소','text',''],['jb','업무 내용','text',''],['st','시업 시각','time','09:00'],['en','종업 시각','time','18:00'],['bk','휴게시간 (분)','number','60'],['dp','주 근무일수','number','5'],['dn','근무 요일','text','월~금'],['hl','주휴일','sel',['일요일','토요일','월요일','화요일','수요일','목요일','금요일']],['pt','임금 형태','sel',['시급','월급']],['am','임금 금액 (원)','number',String(statutoryWage)],['jh','주휴수당','sel',['별도 지급','임금에 포함']],['al','기타 수당','text','없음'],['bn','상여금','text','없음'],['pd','임금 지급일 (매월)','number','10'],['pm','지급 방법','sel',['근로자 명의 예금계좌 입금','현금 직접 지급']],['ins','사회보험','sel',['가입 대상에 해당하면 법령에 따라 가입','가입하지 않음']],['cd','계약서 작성일','date','']];
 function kDate(s){if(!s)return'        년    월    일';var a=s.split('-');return a[0]+'년 '+(+a[1])+'월 '+(+a[2])+'일'}
