@@ -414,10 +414,27 @@ document.addEventListener('click',function(e){var b=e.target.closest('.kk,.cp');
 var SI=null,SC=$('sc'),SG=SC.getContext('2d',{willReadFrequently:true});
 function dl(b,n){var fb=function(){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove()};
 try{if(window.claude&&claude.use){claude.use('downloads').then(function(d){if(d){d.save({filename:n,data:b}).catch(function(){})}else fb()},fb);return}}catch(e){}fb()}
-function mkpdf(j,w,h){var en=new TextEncoder(),P=[],o=0,X=[],pw=595,ph=Math.round(595*h/w),i;function ad(x){var b=typeof x==='string'?en.encode(x):x;P.push(b);o+=b.length}function ob(n,s){X[n]=o;ad(n+' 0 obj\n'+s+'\nendobj\n')}
-ad('%PDF-1.4\n');ob(1,'<</Type/Catalog/Pages 2 0 R>>');ob(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');ob(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+pw+' '+ph+']/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>');
-X[4]=o;ad('4 0 obj\n<</Type/XObject/Subtype/Image/Width '+w+'/Height '+h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+j.length+'>>\nstream\n');ad(j);ad('\nendstream\nendobj\n');
-var c='q '+pw+' 0 0 '+ph+' 0 0 cm /I Do Q';ob(5,'<</Length '+c.length+'>>\nstream\n'+c+'\nendstream');var x=o,t='xref\n0 6\n0000000000 65535 f \n';for(i=1;i<=5;i++)t+=('0000000000'+X[i]).slice(-10)+' 00000 n \n';ad(t+'trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF');return new Blob(P,{type:'application/pdf'})}
+function rasterSize(w,h,max){
+ if(![w,h,max].every(Number.isFinite)||w<=0||h<=0||max<1)throw Error('invalid image dimensions');
+ var scale=Math.min(1,max/Math.max(w,h));
+ return {w:Math.max(1,Math.round(w*scale)),h:Math.max(1,Math.round(h*scale))};
+}
+function pdfPlacement(w,h,a4){
+ var s=842/Math.max(w,h),pw=a4?595:w*s,ph=a4?842:h*s,k=Math.min(pw/w,ph/h),iw=w*k,ih=h*k;
+ function p(n){return Math.max(0,n).toFixed(3)}
+ return {pw:p(pw),ph:p(ph),iw:p(iw),ih:p(ih),x:p((pw-iw)/2),y:p((ph-ih)/2)};
+}
+function whiteRaster(im,max){
+ var size=rasterSize(im.naturalWidth||im.width,im.naturalHeight||im.height,max),canvas=document.createElement('canvas');
+ canvas.width=size.w;canvas.height=size.h;
+ var g=canvas.getContext('2d');if(!g)throw Error('canvas missing');
+ g.fillStyle='#fff';g.fillRect(0,0,size.w,size.h);g.drawImage(im,0,0,size.w,size.h);
+ return canvas;
+}
+async function canvasJpegPage(canvas,a4,quality){
+ var blob=await new Promise(function(resolve,reject){canvas.toBlob(function(b){if(b&&b.type==='image/jpeg'&&b.size)resolve(b);else reject(Error('image export failed'))},'image/jpeg',quality)});
+ return Object.assign({j:new Uint8Array(await blob.arrayBuffer()),w:canvas.width,h:canvas.height},pdfPlacement(canvas.width,canvas.height,a4));
+}
 var scanGeneration=0;
 function scanState(message,ready){
  $('scan-status').textContent=message;$('sdi').disabled=!ready;$('sdp').disabled=!ready;SC.hidden=!ready;
@@ -432,7 +449,7 @@ $('sf').onchange=function(){
  }).catch(function(){if(generation!==scanGeneration)return;SI=null;scanState('이 사진을 열 수 없어요. JPG나 PNG 파일을 다시 선택해 주세요.',false)});
 };
 $('sm').oninput=$('st').oninput=function(){if(SI)scan()};
-function scan(){var m=+$('sm').value,t=(32-$('st').value)/100,sc=Math.min(1,2000/Math.max(SI.width,SI.height)),w=Math.round(SI.width*sc),h=Math.round(SI.height*sc);SC.width=w;SC.height=h;SG.drawImage(SI,0,0,w,h);var im=SG.getImageData(0,0,w,h),d=im.data,n=w*h,g=new Uint8Array(n),H=new Uint32Array(256),i,v,c=0,lo=0,hi=255;
+function scan(){var m=+$('sm').value,t=(32-$('st').value)/100,sz=rasterSize(SI.naturalWidth||SI.width,SI.naturalHeight||SI.height,2000),w=sz.w,h=sz.h;SC.width=w;SC.height=h;SG.fillStyle='#fff';SG.fillRect(0,0,w,h);SG.drawImage(SI,0,0,w,h);var im=SG.getImageData(0,0,w,h),d=im.data,n=w*h,g=new Uint8Array(n),H=new Uint32Array(256),i,v,c=0,lo=0,hi=255;
 for(i=0;i<n;i++){v=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;g[i]=v;H[v]++}
 for(;lo<255&&(c+=H[lo])<n*.01;lo++);c=0;for(;hi>0&&(c+=H[hi])<n*.01;hi--);if(hi<=lo+10){lo=0;hi=255}
 var k=255/(hi-lo),q=function(x){x=(x-lo)*k;return x<0?0:x>255?255:x};
@@ -442,7 +459,14 @@ else{var W=w+1,I=new Float64Array(W*(h+1)),x,y,s2,r=Math.max(8,Math.round(Math.m
 for(y=0;y<h;y++){var y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);for(x=0;x<w;x++){var x0=Math.max(0,x-r),x1=Math.min(w,x+r+1),a=(I[y1*W+x1]-I[y0*W+x1]-I[y1*W+x0]+I[y0*W+x0])/((x1-x0)*(y1-y0));v=g[y*w+x]<a*(1-t)?0:255;i=(y*w+x)*4;d[i]=d[i+1]=d[i+2]=v}}}
 SG.putImageData(im,0,0);SC.hidden=false}
 $('sdi').onclick=function(){if(!SI)return;var generation=scanGeneration;SC.toBlob(function(b){if(b&&SI&&generation===scanGeneration)dl(b,'scan.png')})};
-$('sdp').onclick=function(){if(!SI)return;var u=atob(SC.toDataURL('image/jpeg',.9).split(',')[1]),a=new Uint8Array(u.length),i;for(i=0;i<u.length;i++)a[i]=u.charCodeAt(i);dl(mkpdf(a,SC.width,SC.height),'scan.pdf')};
+$('sdp').onclick=async function(){
+ if(!SI||this.disabled)return;
+ var generation=scanGeneration,btn=this,copy;
+ btn.disabled=true;
+ try{copy=whiteRaster(SC,2000);var p=await canvasJpegPage(copy,false,.9);if(SI&&generation===scanGeneration)dl(mkpdf2([p]),'scan.pdf')}
+ catch(e){if(generation===scanGeneration)scanState('PDF 저장에 실패했어요. 이미지를 먼저 저장하거나 작은 사진으로 다시 시도해 주세요.',!!SI)}
+ finally{if(copy){copy.width=0;copy.height=0}if(generation===scanGeneration)btn.disabled=!SI}
+};
 function loadImgs(fs,revokeAfterDecode){return Promise.all([].map.call(fs,function(f){return new Promise(function(ok,no){var im=new Image(),src=URL.createObjectURL(f);function release(){if(revokeAfterDecode)URL.revokeObjectURL(src)}im.onload=function(){release();ok({im:im,name:f.name})};im.onerror=function(e){release();no(e)};im.src=src})}))}
 function kb(n){return n>1048576?(n/1048576).toFixed(1)+'MB':Math.round(n/1024)+'KB'}
 var IC=[],imageGeneration=0,imageRender=0;
@@ -461,13 +485,14 @@ function icR(){var fm=$('ifm').value,q=$('ifq').value/100,mw=+$('ifw').value,box
 IC.forEach(function(o){var w=o.im.width,h=o.im.height,row=document.createElement('div');row.style.cssText='display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--line);background:var(--surface);padding:10px 14px;margin-bottom:6px';var nm=document.createElement('span');nm.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0';nm.textContent=o.name+' 변환 중...';row.appendChild(nm);box.appendChild(row);
 if(mw>0&&w>mw){h=Math.round(h*mw/w);w=mw}var c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d');if(fm!=='image/png'){g.fillStyle='#fff';g.fillRect(0,0,w,h)}g.drawImage(o.im,0,0,w,h);
 c.toBlob(function(b){if(tk!==imageRender)return;if(!b){row.textContent=o.name+' 변환에 실패했어요. 다른 형식이나 작은 크기로 다시 시도해 주세요.';return;}var ex=b.type==='image/png'?'png':b.type==='image/webp'?'webp':'jpg',out=o.name.replace(/\.[^.]+$/,'')+'.'+ex;nm.textContent=out+' ('+w+'×'+h+', '+kb(b.size)+')';var bt=document.createElement('button');bt.type='button';bt.textContent='저장';bt.style.cssText='padding:8px 18px;border:0;border-radius:4px;background:var(--bar);color:#fff;font:inherit;font-weight:700;cursor:pointer';bt.onclick=function(){if(tk===imageRender)dl(b,out)};row.appendChild(bt)},fm,q)})}
-var PF=[],pfGeneration=0;
+var PF=[],pfGeneration=0,pfJob=0;
 function pfStatus(message,canSave){$('pf-status').textContent=message;$('pgo').disabled=!canSave}
 $('pf').onchange=function(){
-  var generation=++pfGeneration,files=Array.from(this.files);
+  var generation=++pfGeneration,files=Array.from(this.files);pfJob++;
   // The list, not the file input, now owns this selection. Allow selecting the same files again.
   this.value='';
   PF=[];
+  if(files.length>30){$('plist').replaceChildren();pfStatus('한 번에 30장까지 합칠 수 있어요. 30장 이하로 다시 선택해 주세요.',false);return}
   if(!files.length){pfR();return}
   $('plist').innerHTML='';
   pfStatus('이미지를 불러오는 중이에요.',false);
@@ -480,47 +505,77 @@ $('pf').onchange=function(){
   });
 };
 function pfR(){var box=$('plist');box.innerHTML='';pfStatus(PF.length?'이미지 '+PF.length+'장을 선택했어요.':'먼저 이미지를 선택해 주세요.',PF.length>0);PF.forEach(function(o,i){var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);background:var(--surface);padding:8px 14px;margin-bottom:6px';var nm=document.createElement('span');nm.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1';nm.textContent=(i+1)+'. '+o.name;row.appendChild(nm);
-[['위로',-1],['아래로',1],['삭제',0]].forEach(function(a){var b=document.createElement('button');b.type='button';b.textContent=a[0];b.style.cssText='padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--soft);color:var(--ink);font:inherit;font-size:13px;cursor:pointer';b.onclick=function(){if(a[1]===0)PF.splice(i,1);else{var j=i+a[1];if(j<0||j>=PF.length)return;var t=PF[i];PF[i]=PF[j];PF[j]=t}pfR()};row.appendChild(b)});box.appendChild(row)})}
+[['위로',-1],['아래로',1],['삭제',0]].forEach(function(a){var b=document.createElement('button');b.type='button';b.textContent=a[0];b.style.cssText='padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--soft);color:var(--ink);font:inherit;font-size:13px;cursor:pointer';b.disabled=a[1]===-1&&i===0||a[1]===1&&i===PF.length-1;b.onclick=function(){pfJob++;if(a[1]===0)PF.splice(i,1);else{var j=i+a[1];if(j<0||j>=PF.length)return;var t=PF[i];PF[i]=PF[j];PF[j]=t}pfR()};row.appendChild(b)});box.appendChild(row)})}
 function mkpdf2(pg){var en=new TextEncoder(),P=[],o=0,X=[],n=pg.length,i,k;function ad(x){var b=typeof x==='string'?en.encode(x):x;P.push(b);o+=b.length}function ob(id,s){X[id]=o;ad(id+' 0 obj\n'+s+'\nendobj\n')}
 ad('%PDF-1.4\n');ob(1,'<</Type/Catalog/Pages 2 0 R>>');var kids=[];for(k=0;k<n;k++)kids.push((3+3*k)+' 0 R');ob(2,'<</Type/Pages/Kids['+kids.join(' ')+']/Count '+n+'>>');
 for(k=0;k<n;k++){var p=pg[k],pid=3+3*k,iid=4+3*k,cid=5+3*k;ob(pid,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+p.pw+' '+p.ph+']/Resources<</XObject<</I '+iid+' 0 R>>>>/Contents '+cid+' 0 R>>');
 X[iid]=o;ad(iid+' 0 obj\n<</Type/XObject/Subtype/Image/Width '+p.w+'/Height '+p.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+p.j.length+'>>\nstream\n');ad(p.j);ad('\nendstream\nendobj\n');
 var c='q '+p.iw+' 0 0 '+p.ih+' '+p.x+' '+p.y+' cm /I Do Q';ob(cid,'<</Length '+c.length+'>>\nstream\n'+c+'\nendstream')}
 var N=3+3*n,x=o,t='xref\n0 '+N+'\n0000000000 65535 f \n';for(i=1;i<N;i++)t+=('0000000000'+X[i]).slice(-10)+' 00000 n \n';ad(t+'trailer\n<</Size '+N+'/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF');return new Blob(P,{type:'application/pdf'})}
-$('pgo').onclick=function(){if(!PF.length||this.disabled)return;var a4=$('pfs').value==='a4',pg=PF.map(function(o){var s=Math.min(1,2400/Math.max(o.im.width,o.im.height)),w=Math.round(o.im.width*s),h=Math.round(o.im.height*s),c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(o.im,0,0,w,h);var u=atob(c.toDataURL('image/jpeg',.88).split(',')[1]),j=new Uint8Array(u.length),i;for(i=0;i<u.length;i++)j[i]=u.charCodeAt(i);
-var pw=595,ph=a4?842:Math.round(595*h/w),k=Math.min(pw/w,ph/h),iw=w*k,ih=h*k;return{j:j,w:w,h:h,pw:pw,ph:ph,iw:iw.toFixed(2),ih:ih.toFixed(2),x:((pw-iw)/2).toFixed(2),y:((ph-ih)/2).toFixed(2)}});dl(mkpdf2(pg),'images.pdf')};
-var KF=[['bz','사업체명','text',''],['ceo','대표자','text',''],['ad','사업장 주소','text',''],['wk','근로자 이름','text',''],['wa','근로자 주소','text',''],['ty','계약 기간','sel',['기간의 정함이 없음','기간의 정함이 있음']],['sd','근로 시작일','date',''],['ed','근로 종료일 (기간이 있을 때)','date',''],['pl','근무 장소','text',''],['jb','업무 내용','text',''],['st','시업 시각','time','09:00'],['en','종업 시각','time','18:00'],['bk','휴게시간 (분)','number','60'],['dp','주 근무일수','number','5'],['dn','근무 요일','text','월~금'],['hl','주휴일','sel',['일요일','토요일','월요일','화요일','수요일','목요일','금요일']],['pt','임금 형태','sel',['시급','월급']],['am','임금 금액 (원)','number',String(statutoryWage)],['jh','주휴수당','sel',['별도 지급','임금에 포함']],['al','기타 수당','text','없음'],['bn','상여금','text','없음'],['pd','임금 지급일 (매월)','number','10'],['pm','지급 방법','sel',['근로자 명의 예금계좌 입금','현금 직접 지급']],['ins','사회보험','sel',['가입 대상에 해당하면 법령에 따라 가입','가입하지 않음']],['cd','계약서 작성일','date','']];
+$('pfs').onchange=function(){pfJob++;if(PF.length)pfR()};
+$('pgo').onclick=async function(){
+ if(!PF.length||this.disabled)return;
+ var job=++pfJob,files=PF.slice(),a4=$('pfs').value==='a4',pg=[];
+ try{
+  for(var i=0;i<files.length;i++){
+   if(job!==pfJob)return;
+   pfStatus('PDF 만드는 중 · '+(i+1)+' / '+files.length+'장',false);
+   var canvas=whiteRaster(files[i].im,2400);
+   try{pg.push(await canvasJpegPage(canvas,a4,.88))}finally{canvas.width=0;canvas.height=0}
+  }
+  if(job!==pfJob)return;
+  dl(mkpdf2(pg),'images.pdf');pfStatus(PF.length+'장 PDF 만들기가 끝났어요. 브라우저의 다운로드를 확인하세요.',true);
+ }catch(e){if(job===pfJob)pfStatus('PDF를 만들지 못했어요. 사진을 줄이거나 JPG·PNG로 바꾼 뒤 다시 시도해 주세요.',PF.length>0)}
+};
+var KF=[['bz','사업체명','text',''],['ceo','대표자','text',''],['ad','사업장 주소','text',''],['wk','근로자 이름','text',''],['wa','근로자 주소','text',''],['ty','계약 기간','sel',['기간의 정함이 없음','기간의 정함이 있음']],['sd','근로 시작일','date',''],['ed','근로 종료일 (기간이 있을 때)','date',''],['pl','근무 장소','text',''],['jb','업무 내용','text',''],['st','시업 시각','time','09:00'],['en','종업 시각','time','18:00'],['bk','휴게시간 (분)','number','60'],['dp','주 근무일수','number','5'],['dn','근무 요일','text','월~금'],['hl','주휴일','sel',['일요일','토요일','월요일','화요일','수요일','목요일','금요일']],['pt','임금 형태','sel',['시급','월급']],['am','임금 금액 (원)','number',String(statutoryWage)],['jh','주휴수당','sel',['별도 지급','임금에 포함']],['al','기타 수당','text','없음'],['bn','상여금','text','없음'],['pd','임금 지급일 (매월)','number','10'],['pm','지급 방법','sel',['근로자 명의 예금계좌 입금','현금 직접 지급']],['cd','계약서 작성일','date','']];
 function kDate(s){if(!s)return'        년    월    일';var a=s.split('-');return a[0]+'년 '+(+a[1])+'월 '+(+a[2])+'일'}
-function kMin(s){var a=(s||'').split(':');return a.length<2?NaN:(+a[0])*60+(+a[1])}
-function kCalc(v){var s=kMin(v.st),e=kMin(v.en),sp=e-s;if(sp<=0)sp+=1440;var wk=sp-(+v.bk||0),d=wk/60,w=[];if(isNaN(sp)){return{d:0,wkh:0,w:['시업·종업 시각을 입력해 주세요.']}}
-var wkh=d*(+v.dp||0);if(wkh>40)w.push('주 소정근로시간이 '+wkh.toFixed(1)+'시간이에요. 소정근로시간은 주 40시간을 넘길 수 없으니 확인하세요.');if(d>8)w.push('1일 소정근로시간이 '+d.toFixed(1)+'시간이에요. 하루 8시간을 넘기지 않는지 확인하세요.');
-if(wk>=480&&(+v.bk||0)<60)w.push('근로시간이 8시간 이상이면 휴게시간은 1시간 이상이어야 해요.');else if(wk>=240&&(+v.bk||0)<30)w.push('근로시간이 4시간 이상이면 휴게시간은 30분 이상이어야 해요.');
-if(v.pt==='시급'&&+v.am>0&&+v.am<statutoryWage)w.push('시급이 기준 최저시급 '+wageText(statutoryWage)+'원보다 낮아요. 최저임금 위반일 수 있어요.');
-if(v.ty==='기간의 정함이 있음'&&(!v.sd||!v.ed))w.push('기간이 있는 계약은 시작일과 종료일을 모두 입력하세요.');return{d:d,wkh:wkh,w:w}}
+function kMin(s){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(s||''))return NaN;var a=s.split(':');return +a[0]*60+ +a[1]}
+function kCalc(v){
+ var s=kMin(v.st),e=kMin(v.en),b=+v.bk,days=+v.dp,issues=[],w=[],missing=[];
+ var interval=Number.isFinite(s)&&Number.isFinite(e)&&s!==e?(e+1440-s)%1440:NaN;
+ if(!Number.isFinite(interval))issues.push('시업·종업 시각을 입력하세요. 두 시각이 같으면 이 양식에서 근로시간을 계산하지 않아요.');
+ if(v.bk===''||!Number.isInteger(b)||b<0||b>=interval)issues.push('휴게시간은 0분 이상이고 전체 근무 시간보다 짧아야 해요.');
+ if(!Number.isInteger(days)||days<1||days>7)issues.push('주 근무일수는 1~7일로 입력하세요.');
+ if(v.ty==='기간의 정함이 있음'&&v.sd&&v.ed&&v.ed<v.sd)issues.push('종료일은 시작일보다 빠를 수 없어요.');
+ var hoursOK=Number.isFinite(interval)&&Number.isInteger(b)&&b>=0&&b<interval&&Number.isInteger(days)&&days>=1&&days<=7&&v.bk!=='';
+ var d=hoursOK?(interval-b)/60:null,wkh=d===null?null:d*days;
+ [['bz','사업체명'],['wk','근로자 이름'],['pl','근무 장소'],['jb','업무 내용'],['sd','근로 시작일'],['dn','근무 요일']].forEach(function(x){if(!String(v[x[0]]||'').trim())missing.push(x[1])});
+ if(v.ty==='기간의 정함이 있음'&&!v.ed)missing.push('근로 종료일');
+ if(!Number.isSafeInteger(+v.am)||+v.am<=0)missing.push('0원보다 큰 임금');
+ if(!Number.isInteger(+v.pd)||+v.pd<1||+v.pd>31)missing.push('1~31일 지급일');
+ if(d!==null){
+  if(wkh>40||d>8)w.push('일 8시간 또는 주 40시간을 넘는 근무조건은 이 기본 양식만으로 판단하지 말고 별도로 확인하세요.');
+  if(d>=8&&b<60)w.push('근로시간 8시간 기준 휴게 60분을 확인하세요.');
+  else if(d>=4&&b<30)w.push('근로시간 4시간 기준 휴게 30분을 확인하세요.');
+ }
+ if(v.pt==='시급'&&+v.am>0&&+v.am<statutoryWage)w.push('입력한 시급이 기준 최저시급보다 낮아요. 적용 시기와 임금 항목을 확인하세요.');
+ if(missing.length)issues.push('저장 전 입력: '+missing.join(', '));
+ return{d:d,wkh:wkh,w:issues.concat(w),block:issues.length>0,overnight:e<s};
+}
 function kBlocks(v){var B=function(s){return s&&String(s).trim()?s:'________'},c=kCalc(v),n=function(x){return(+x||0).toLocaleString('ko-KR')},o=[];
 var per=v.ty==='기간의 정함이 있음'?kDate(v.sd)+'부터 '+kDate(v.ed)+'까지':kDate(v.sd)+'부터 (기간의 정함이 없음)';
 var pay=v.pt==='시급'?'시급 '+n(v.am)+'원':'월급 '+n(v.am)+'원';
 var jh=v.pt==='시급'?(v.jh==='별도 지급'?'주휴수당은 법령에 따라 주 소정근로시간이 15시간 이상이고 소정근로일을 개근한 경우 시급과 별도로 지급한다.':'주휴수당은 위 시급에 포함하여 지급한다.'):(v.jh==='별도 지급'?'월급에는 주휴수당이 포함되지 않으며, 주휴수당은 별도로 지급한다.':'월급에는 주휴수당이 포함된 것으로 한다.');
-o.push({k:'t',s:'근 로 계 약 서'});
+o.push({k:'t',s:'근 로 계 약 서'});o.push({k:'p',s:'참고용 초안 · 서명 전에 실제 근로조건과 적용 법령을 확인하세요.'});
 o.push({k:'p',s:'사업주 '+B(v.bz)+'(이하 "사업주")와 근로자 '+B(v.wk)+'(이하 "근로자")는 아래와 같이 근로계약을 체결하고 이를 성실히 지킬 것을 약속한다.'});
 o.push({k:'h',s:'1. 근로계약기간'});o.push({k:'p',s:per+'.'});
 o.push({k:'h',s:'2. 근무 장소 및 업무 내용'});o.push({k:'p',s:'근무 장소: '+B(v.pl)});o.push({k:'p',s:'업무 내용: '+B(v.jb)});
-o.push({k:'h',s:'3. 소정근로시간'});o.push({k:'p',s:'근로시간은 '+B(v.st)+'부터 '+B(v.en)+'까지로 하고, 이 중 휴게시간은 '+(+v.bk||0)+'분으로 한다. 1일 소정근로시간은 '+c.d.toFixed(1)+'시간, 주 소정근로시간은 '+c.wkh.toFixed(1)+'시간이다.'});
+o.push({k:'h',s:'3. 소정근로시간'});o.push({k:'p',s:'근로시간은 '+B(v.st)+'부터 '+(c.overnight?'다음 날 ':'')+B(v.en)+'까지로 하고, 이 중 휴게시간은 '+B(v.bk)+'분으로 한다. '+(c.d===null?'1일·주 소정근로시간은 입력 확인 후 표시한다.':'1일 소정근로시간은 '+c.d.toFixed(1)+'시간, 주 소정근로시간은 '+c.wkh.toFixed(1)+'시간이다.')});
 o.push({k:'h',s:'4. 근무일 및 휴일'});o.push({k:'p',s:'근무일은 주 '+(+v.dp||0)+'일('+B(v.dn)+')로 하고, 주휴일은 매주 '+v.hl+'로 한다. 그 밖의 휴일은 근로기준법 등 관련 법령에서 정한 바에 따른다.'});
 o.push({k:'h',s:'5. 임금'});o.push({k:'p',s:'임금은 '+pay+'으로 한다.'});o.push({k:'p',s:jh});o.push({k:'p',s:'기타 수당: '+B(v.al)+'. 상여금: '+B(v.bn)+'.'});o.push({k:'p',s:'임금은 매월 '+(+v.pd||0)+'일에 '+v.pm+' 방법으로 지급한다. 임금에서 공제하는 항목이 있으면 법령에 따르고 그 내역을 임금명세서에 적어 준다.'});
 o.push({k:'h',s:'6. 연차유급휴가'});o.push({k:'p',s:'연차유급휴가는 근로기준법에서 정하는 바에 따라 부여한다.'});
-o.push({k:'h',s:'7. 사회보험'});o.push({k:'p',s:v.ins==='가입하지 않음'?'사회보험(고용보험, 산재보험, 국민연금, 건강보험)에는 가입하지 않기로 한다.':'고용보험, 산재보험, 국민연금, 건강보험은 '+v.ins+'한다.'});
+o.push({k:'h',s:'7. 사회보험'});o.push({k:'p',s:'사회보험은 각 보험 관계 법령에 따라 가입 대상에 해당하는 경우 가입한다.'});
 o.push({k:'h',s:'8. 계약서의 교부'});o.push({k:'p',s:'사업주는 이 근로계약을 체결하면서 근로자에게 계약서 사본을 교부한다.'});
 o.push({k:'h',s:'9. 기타'});o.push({k:'p',s:'이 계약에서 정하지 않은 사항은 근로기준법 등 관련 법령에 따른다.'});
 o.push({k:'p',s:kDate(v.cd)});o.push({k:'p',s:'(사업주) 사업체명: '+B(v.bz)+'    주소: '+B(v.ad)});o.push({k:'p',s:'대표자: '+B(v.ceo)+'    (서명 또는 인)'});o.push({k:'p',s:'(근로자) 성명: '+B(v.wk)+'    (서명 또는 인)'});o.push({k:'p',s:'주소: '+B(v.wa)});return o}
 function kVals(){var v={};KF.forEach(function(f){var e=$('k_'+f[0]);v[f[0]]=e?e.value:''});return v}
-function kPrev(){var v=kVals(),bl=kBlocks(v),bx=$('cprev');bx.innerHTML='';bl.forEach(function(b){var e=document.createElement(b.k==='t'?'h2':b.k==='h'?'h3':'p');if(b.k==='t')e.style.textAlign='center';e.textContent=b.s;bx.appendChild(e)});$('cwarn').innerHTML='';kCalc(v).w.forEach(function(t){var d=document.createElement('div');d.textContent=t;$('cwarn').appendChild(d)})}
+function kPrev(){var v=kVals(),bl=kBlocks(v),bx=$('cprev');bx.innerHTML='';bl.forEach(function(b){var e=document.createElement(b.k==='t'?'h2':b.k==='h'?'h3':'p');if(b.k==='t')e.style.textAlign='center';e.textContent=b.s;bx.appendChild(e)});$('cwarn').innerHTML='';var check=kCalc(v);$('cpdf').disabled=check.block;$('ctxt').disabled=check.block;check.w.forEach(function(t){var d=document.createElement('div');d.textContent=t;$('cwarn').appendChild(d)})}
 (function(){var bx=$('cform'),today=new Date(),td=today.getFullYear()+'-'+('0'+(today.getMonth()+1)).slice(-2)+'-'+('0'+today.getDate()).slice(-2);KF.forEach(function(f){var row=document.createElement('div');row.className='fr';var lb=document.createElement('label');lb.htmlFor='k_'+f[0];lb.textContent=f[1];var dv=document.createElement('div'),el;if(f[2]==='sel'){el=document.createElement('select');f[3].forEach(function(t){var op=document.createElement('option');op.value=t;op.textContent=t;el.appendChild(op)})}else{el=document.createElement('input');el.type=f[2];el.value=f[0]==='cd'?td:f[3];if(f[2]==='number')el.inputMode='numeric'}el.id='k_'+f[0];dv.appendChild(el);row.appendChild(lb);row.appendChild(dv);bx.appendChild(row)});bx.addEventListener('input',kPrev);kPrev()})();
 function kPages(bl){var W=1240,H=1754,M=120,pg=[],c,g,y,FF='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';function np(){c=document.createElement('canvas');c.width=W;c.height=H;g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);y=M;pg.push(c)}np();
 bl.forEach(function(b){var fs=b.k==='t'?48:b.k==='h'?31:27,lh=fs*1.65,ind=b.k==='p'?20:0,mw=W-2*M-ind;function sf(){g.font=(b.k==='p'?'':'bold ')+fs+'px '+FF;g.textAlign=b.k==='t'?'center':'left';g.fillStyle='#111'}sf();var ln=[],cur='',i,ch;for(i=0;i<b.s.length;i++){ch=b.s[i];if(g.measureText(cur+ch).width>mw){ln.push(cur);cur=ch===' '?'':ch}else cur+=ch}ln.push(cur);
 if(b.k==='h')y+=lh*.5;if(y+lh*ln.length>H-M){np();sf()}ln.forEach(function(l){if(y+lh>H-M){np();sf()}g.fillText(l,b.k==='t'?W/2:M+ind,y+fs);y+=lh});y+=lh*(b.k==='t'?.8:.25)});return pg}
-$('cpdf').onclick=function(){var pg=kPages(kBlocks(kVals())).map(function(c){var u=atob(c.toDataURL('image/jpeg',.9).split(',')[1]),j=new Uint8Array(u.length),i;for(i=0;i<u.length;i++)j[i]=u.charCodeAt(i);return{j:j,w:c.width,h:c.height,pw:595,ph:842,iw:'595.00',ih:'842.00',x:'0.00',y:'0.00'}});dl(mkpdf2(pg),'contract.pdf')};
-$('ctxt').onclick=function(){var t=kBlocks(kVals()).map(function(b){return b.k==='h'?'\n'+b.s:b.s}).join('\n');dl(new Blob([t],{type:'text/plain'}),'contract.txt')};
+$('cpdf').onclick=function(){var v=kVals();if(kCalc(v).block)return;var pg=kPages(kBlocks(v)).map(function(c){var u=atob(c.toDataURL('image/jpeg',.9).split(',')[1]),j=new Uint8Array(u.length),i;for(i=0;i<u.length;i++)j[i]=u.charCodeAt(i);return{j:j,w:c.width,h:c.height,pw:595,ph:842,iw:'595.00',ih:'842.00',x:'0.00',y:'0.00'}});dl(mkpdf2(pg),'contract-draft.pdf')};
+$('ctxt').onclick=function(){var v=kVals();if(kCalc(v).block)return;var t=kBlocks(v).map(function(b){return b.k==='h'?'\n'+b.s:b.s}).join('\n');dl(new Blob([t],{type:'text/plain;charset=utf-8'}),'contract-draft.txt')};
 $('ancb').onclick=function(){var a=$('anc'),off=a.classList.toggle('off');this.textContent=off?'▴':'▾';this.setAttribute('aria-expanded',off?'false':'true');this.setAttribute('aria-label',off?'하단 광고 펼치기':'하단 광고 접기')};
 var FXL=false,FXVersion=0,FXOrigin=null;
 function fxValues(r,a,b,s){

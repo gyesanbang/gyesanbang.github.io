@@ -246,3 +246,25 @@ test('pending FX response cannot overwrite a manual rate and a failed fetch cann
  const second=ctx.fxLoad();pending.reject(Error('unavailable'));await second;
  assert.equal($('x_r').value,'');assert.match($('xres').textContent,/입력하면/);
 });
+
+test('extreme image ratios keep positive raster and PDF sizes and preserve A4 margins',()=>{
+ const f=vm.runInNewContext(excerpt('function rasterSize(','function whiteRaster(')+';({rasterSize,pdfPlacement})');
+ const wide=f.rasterSize(10000,1,2400);
+ assert.equal(wide.w,2400);assert.equal(wide.h,1);
+ const long=f.pdfPlacement(1,2400,false);
+ assert.equal(long.ph,'842.000');assert.ok(Number(long.pw)>0);
+ const strip=f.pdfPlacement(2400,1,false);
+ assert.equal(strip.pw,'842.000');assert.ok(Number(strip.ph)>0);
+ const a4=f.pdfPlacement(100,100,true);
+ assert.deepEqual([a4.pw,a4.ph,a4.y],['595.000','842.000','123.500']);
+ assert.throws(()=>f.rasterSize(0,100,2400));
+});
+test('contract blocks invalid dates and impossible shift times without blocking valid overnight work',()=>{
+ const f=vm.runInNewContext(excerpt('function kDate(','function kVals(')+';({kCalc,kBlocks})',{statutoryWage:10320});
+ const v={st:'22:00',en:'06:00',bk:'60',dp:'5',ty:'기간의 정함이 있음',sd:'2026-12-04',ed:'2027-12-03',bz:'테스트 사업체',wk:'테스트 근로자',pl:'테스트 장소',jb:'테스트 업무',dn:'월~금',am:'12000',pd:'10',pt:'시급'};
+ assert.equal(f.kCalc(v).d,7);assert.equal(f.kCalc(v).block,false);
+ for(const invalid of [{en:'22:00'},{bk:'480'},{bk:'-1'},{dp:'8'},{ed:'2026-12-03'},{cd:'',am:''}])assert.equal(f.kCalc({...v,...invalid}).block,true);
+ const text=f.kBlocks(v).map(r=>r.s).join('\n');
+ assert.match(text,/다음 날 06:00/);assert.match(text,/참고용 초안/);
+ assert.doesNotMatch(text,/가입하지 않기로/);
+});
