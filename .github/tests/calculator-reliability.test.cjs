@@ -56,3 +56,14 @@ test('loan budget counts qualifying months, with principal included at maturity'
  assert.equal(f.loanBudgetInfo(rows[2],2,1050000).first,12);assert.equal(f.loanBudgetInfo(rows[2],2,1050000).max,11010000);
  const one=f.loanCases({p:12000000,r:6,y:1/12});assert.equal(f.loanBudgetInfo(one[2],2,1050000).count,1);
 });
+
+test('merged severance calculator gives equivalent results for the same totals and uses higher ordinary wage',()=>{
+ const f=vm.runInNewContext(excerpt('function sev(v){','var bf=')+';sev',vm.createContext({f:n=>String(Math.round(n))}));
+ const common={bonus:0,leave:0,svc:1095,ord:0};
+ const total=f({...common,pm:0,p3:7500000,pd:92});
+ const monthly=f({...common,pm:1,a1:2500000,a2:2200000,a3:2800000,d1:31,d2:30,d3:31});
+ assert.equal(total.big,'예상 퇴직금 7336957');assert.equal(total.big,monthly.big);
+ assert.equal(f({...common,pm:0,p3:7500000,pd:92,ord:100000}).big,'예상 퇴직금 9000000');
+ assert.match(f({...common,pm:0,p3:7500000,pd:0}).big,/확인/);
+ assert.match(f({...common,pm:1,a1:2500000,a2:2200000,a3:2800000,d1:0,d2:30,d3:31}).big,/확인/);
+});
