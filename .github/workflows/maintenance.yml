@@ -8,6 +8,8 @@ on:
     paths:
       - '**.html'
       - '**.js'
+      - '**.css'
+      - '.github/tests/**'
       - '.github/workflows/maintenance.yml'
 permissions:
   contents: write
@@ -72,6 +74,8 @@ jobs:
           PY
       - name: Validate generated JavaScript
         run: node --check app.js
+      - name: Run calculator and navigation regression tests
+        run: node --test .github/tests/*.test.cjs
       - name: Publish verified rate changes
         env:
           GH_TOKEN: ${{ github.token }}
