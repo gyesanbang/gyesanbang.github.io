@@ -47,10 +47,12 @@ test('paycheck keeps gross discrepancy separate from actual deposit discrepancy'
  assert.equal(f.readOptionalWon(''),null);assert.equal(f.readOptionalWon('0'),0);assert.ok(Number.isNaN(f.readOptionalWon('-1')));
 });
 test('loan budget counts qualifying months, with principal included at maturity',()=>{
- const f=vm.runInNewContext(excerpt('function loanCases(','function loanCompare(')+';({loanCases,loanMonthsOver})');
+ const f=vm.runInNewContext(excerpt('function loanCases(','function loanCompare(')+';({loanCases,loanBudgetInfo})');
  const rows=f.loanCases({p:12000000,r:6,y:1});
- assert.deepEqual(Array.from(rows,(c,k)=>f.loanMonthsOver(c,k,1050000)),[0,2,1]);
- assert.equal(f.loanMonthsOver(rows[0],0,1032797),0);assert.equal(f.loanMonthsOver(rows[0],0,1032796),12);
- assert.equal(f.loanMonthsOver(rows[2],2,12060000),0);
- const one=f.loanCases({p:12000000,r:6,y:1/12});assert.equal(f.loanMonthsOver(one[2],2,1050000),1);
+ assert.deepEqual(Array.from(rows,(c,k)=>f.loanBudgetInfo(c,k,1050000).count),[0,2,1]);
+ assert.equal(f.loanBudgetInfo(rows[0],0,1032797).count,0);assert.equal(f.loanBudgetInfo(rows[0],0,1032796).count,12);
+ assert.equal(f.loanBudgetInfo(rows[2],2,12060000).count,0);
+ assert.equal(f.loanBudgetInfo(rows[1],1,1050000).first,1);assert.equal(f.loanBudgetInfo(rows[1],1,1050000).max,10000);
+ assert.equal(f.loanBudgetInfo(rows[2],2,1050000).first,12);assert.equal(f.loanBudgetInfo(rows[2],2,1050000).max,11010000);
+ const one=f.loanCases({p:12000000,r:6,y:1/12});assert.equal(f.loanBudgetInfo(one[2],2,1050000).count,1);
 });

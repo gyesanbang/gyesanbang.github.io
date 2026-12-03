@@ -133,3 +133,30 @@ header nav a{padding:13px 14px;white-space:nowrap;font-size:14px}header nav a::a
 #tool-search-results a{display:inline-block;padding:5px 0}
 #scan-status,#image-status{overflow-wrap:anywhere}
 .btns button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Focused calculator homepage */
+body[data-page="home"] .shell.ads{display:block;max-width:1040px;padding:0 clamp(16px,4vw,36px)}
+body[data-page="home"] .shell.ads>aside,body[data-page="home"] .shell.ads>.adcol{display:none}
+body[data-page="home"]:has(#home:not([hidden])) .topc{height:152px}
+body[data-page="home"] .topc .box{padding:10px 36px}
+body[data-page="home"] .topc .tt{font-size:clamp(30px,7vw,52px)}
+body[data-page="home"] .topc .sub,body[data-page="home"] .topc .tc{display:none}
+body[data-page="home"] #home>h1{margin:22px 0 0;font-size:clamp(23px,5vw,32px);line-height:1.28}
+body[data-page="home"] .lead{margin:12px 0 20px}
+.home-feature-grid,.home-catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.home-feature{min-width:0;display:flex;flex-direction:column;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--hi);border-radius:8px;padding:clamp(13px,3vw,25px)}
+.home-feature h2{margin:3px 0 6px;font-size:clamp(19px,4vw,24px);line-height:1.4}
+.home-feature p{margin:4px 0 14px}
+.home-feature .home-feature-tag{color:var(--sub);font-size:13px;font-weight:700;margin:0}
+.home-feature-action{margin-top:auto;padding:11px 13px;display:inline-block;background:var(--ink);color:var(--surface);text-decoration:none;font-weight:700;border-radius:5px}
+.home-feature .home-related{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:12px 0 0;padding:0;font-size:14px}
+.home-related a,.home-retirement a{display:inline-block;padding:6px 0}
+.home-retirement{display:flex;align-items:center;flex-wrap:wrap;gap:6px 17px;border-bottom:1px solid var(--line);padding:13px 0 15px;margin:9px 0}
+.home-retirement>div{flex:1 1 480px}.home-retirement h2,.home-retirement p{margin:4px 0}
+.home-directory{margin:20px 0 30px}
+#tool-catalog{padding:10px 14px;border:1px solid var(--line);border-radius:6px}
+#tool-catalog summary{font-weight:700;cursor:pointer;min-height:34px}
+.catalog-group h3{margin:10px 0 3px;font-size:16px}.catalog-group ul{margin:0 0 10px;padding-left:20px}
+.catalog-group li a{display:inline-block;padding:4px 0}
+.loan-budget-detail{display:block;min-width:7em;font-size:.82em;color:var(--sub);white-space:normal}
+@media(max-width:640px){.home-feature-grid,.home-catalog-grid{grid-template-columns:1fr}body[data-page="home"]:has(#home:not([hidden])) .topc{height:108px}}
