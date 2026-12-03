@@ -15,3 +15,13 @@ test('원 단위 잔액과 입력 오류', () => {
  const x=f(100001,3,0);assert.deepEqual(x.rows.map(row=>row.principal),[33334,33334,33333]);
  for(const v of [[1,2,0],[999,1,10],[1000,50,10],[10000,2,NaN],[10000,2,-3],[0,12,0],[10000.5,4,0]])assert.throws(()=>f(...v),RangeError);
 });
+
+test('longer card installments compare monthly payments and total fees without changing rate',()=>{
+ const {compareInstallmentTerm}=require('../../card-installment/calculator.js');
+ const paid=compareInstallmentTerm(1200000,6,12,6);
+ assert.equal(paid.from.fees,42000); assert.equal(paid.to.fees,78000);
+ assert.equal(paid.from.first,212000); assert.equal(paid.to.first,112000);
+ const free=compareInstallmentTerm(1200000,6,0,6);
+ assert.equal(free.to.average,100000); assert.equal(free.to.fees,0);
+ assert.equal(compareInstallmentTerm(1200000,35,12,3),null);
+});

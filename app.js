@@ -20,6 +20,18 @@ function paycheckAmounts(base,extra,gross,deductions,deposit){
   var expected=Math.round(base)+(extra===null?0:extra);
   return {expected:expected,grossGap:gross===null?null:gross-expected,net:gross===null||deductions===null?null:gross-deductions,depositGap:gross===null||deductions===null||deposit===null?null:deposit-(gross-deductions)};
 }
+function paycheckNextSteps(a,inputs){
+ var steps=[];
+ if(a.grossGap<0)steps.push('세전 금액이 적다면: 명세서의 급여 산정 기간과 기본급부터 확인하세요. 같은 기간을 비교했다면 별도 지급되는 주휴·연장·야간·휴일수당이 지급 항목에 들어갔는지 보세요.');
+ if(a.grossGap>0)steps.push('세전 금액이 많다면: 명세서에 상여금·식대·별도 수당이 더해졌는지 보세요. 위 월급에 이미 들어간 항목은 별도 지급액에 다시 넣지 마세요.');
+ if(a.depositGap<0)steps.push('입금액이 적다면: 같은 급여일의 입금 내역을 먼저 확인하세요. 여러 계좌나 여러 건으로 나눠 받았다면 합산하고, 그래도 차이가 나면 명세서의 공제합계와 차인지급액으로 급여 담당자에게 확인하세요.');
+ if(a.depositGap>0)steps.push('입금액이 많다면: 급여 외 별도 입금(출장비 정산 등)이 섞였는지 확인하고, 같은 달 급여에 해당하는 입금만 합산하세요.');
+ if(a.grossGap===null)steps.push('명세서에서 세전 지급총액을 찾아 넣으면 예상액과 비교할 수 있어요.');
+ else if(a.depositGap===null&&inputs[3]!==null)steps.push('실제 입금액과 비교하려면 명세서의 공제합계를 넣어 주세요. 공제 항목이 없다면 0원을 입력하세요.');
+ else if(a.depositGap===null)steps.push('실제 입금도 확인하려면 같은 급여일의 공제합계와 입금액을 넣어 주세요.');
+ if(a.grossGap===0&&a.depositGap===0)steps.push('세전 지급총액과 입금액이 모두 입력한 기준과 일치해요. 수당이나 공제 항목의 적정성까지 확인한 것은 아니에요.');
+ return steps;
+}
 function updatePaycheck(base){
  var out=document.getElementById('paycheck-result');if(!out)return;
  var inputs=['pc-extra','pc-gross','pc-deductions','pc-deposit'].map(function(i){var field=$(i);return field.validity.badInput?NaN:readOptionalWon(field.value)});
@@ -35,6 +47,10 @@ function updatePaycheck(base){
  if(a.net!==null&&a.net<0){line('공제합계가 지급총액보다 커요. 명세서의 두 금액을 확인해 주세요.');return}
  if(a.net!==null)line('명세서상 차인지급액: '+f(a.net)+' (지급총액 − 공제합계).');
  if(a.depositGap!==null)line('실제 입금액은 명세서상 차인지급액과 비교하면 '+gap(a.depositGap)+'.');
+ var title=document.createElement('h3'),list=document.createElement('ul');
+ title.textContent='다음으로 확인할 항목';
+ paycheckNextSteps(a,inputs).forEach(function(t){var item=document.createElement('li');item.textContent=t;list.appendChild(item)});
+ out.appendChild(title);out.appendChild(list);
 }
 function calc(){
 var v=+$("main").value,h=+$("hpd").value,d=+$("dpw").value,mw=+$("minw").value;
@@ -108,7 +124,7 @@ P('scan',5,'스캔 변환'),P('imgconv',5,'이미지 변환'),P('pdfconv',5,'PDF
 var REL={ordinary:['wage','ot','leave'],ot:['ordinary','wage','holiday'],leave:['annual','ordinary','avgw'],annual:['leave','avgw','sev1'],idle:['avgw','ordinary','dismiss'],mat:['ordinary','avgw','ui'],avgw:['sev1','idle','ui'],daily:['wage','ordinary','holiday'],dismiss:['avgw','ui','sev1'],late:['wage','avgw','sev1'],sev1:['avgw','sevtax','dc'],dc:['sev1','sevtax','comp'],sevtax:['sev1','dc'],ui:['avgw','sev1','dismiss'],ins4:['wage','sev1','ui'],comp:['rate','loan','dc'],rate:['comp','loan','gold'],loan:['rate','comp','ins4'],gold:['fx','rate','comp']};
 function relHtml(i){var a=REL[i];if(!a)return'';var l=a.map(function(k){return L.find(function(x){return x.id===k})}).filter(Boolean);if(!l.length)return'';return'<h2>함께 쓰는 계산기</h2><div class="tabs">'+l.map(function(t){return'<a href="#'+t.id+'">'+t.name+'</a>'}).join('')+'</div>'}
 function tabsHtml(i){var t=L.find(function(x){return x.id===i});if(!t)return'';return L.filter(function(x){return x.cat===t.cat&&!x.soon}).map(function(x){return'<a href="#'+x.id+'"'+(x===t?' class="on"':'')+'>'+x.name+'</a>'}).join('')}
-function renderGen(c){G=c;var gen=$("gen"),editorial=gen.querySelector("[data-calculator-editorial]");var cf=L.find(function(x){return x.cat===c.cat&&!x.soon}),h='<p class="crumb"><a href="'+U('home')+'">홈</a> &gt; <a href="'+U(cf.id)+'">'+CATS[c.cat]+'</a> &gt; '+c.name+'</p><h1>'+c.name+'</h1><div class="tabs">'+L.filter(function(x){return x.cat===c.cat&&!x.soon}).map(function(t){return'<a href="'+U(t.id)+'"'+(t===c?' class="on"':'')+'>'+t.name+'</a>'}).join('')+'</div><div class="form"'+(c.id==='sev1'?' id="monthly"':'')+'>';c.fields.forEach(function(x){var d=x[2],i;i=Array.isArray(d)?'<select id="f_'+x[0]+'">'+d.map(function(o){return'<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')+'</select>':'<input id="f_'+x[0]+'" type="'+(typeof d==='string'?'date':'number')+'" value="'+d+'" step="any" inputmode="decimal">';h+='<div class="fr"><label for="f_'+x[0]+'">'+x[1]+'</label><div>'+i+(x[3]?'<span class="u">'+x[3]+'</span>':'')+'</div></div>'});h+='</div><div class="btns"><button type="button" id="go">계산하기</button><button type="button" class="gray" id="rs">초기화</button></div><div class="result" id="gres" aria-live="polite"></div>'+SH+'<p class="note">'+(c.note||'')+'</p>'+(c.gd?c.gd.map(function(g){return'<h2>'+g[0]+'</h2><p>'+g[1]+'</p>'}).join(''):'')+(c.info?'<h2>계산 기준</h2><div class="scroll"><table><tr><th>구분</th><th>설명</th></tr>'+c.info.map(function(r){return'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div>':'')+relHtml(c.id);gen.innerHTML=h;if(editorial)gen.appendChild(editorial);$('go').onclick=runGen;$('rs').onclick=function(){var budget=document.getElementById('loan-month-budget');if(budget)budget.value='';renderGen(c)};$('gen').oninput=runGen;if(c.id==='sev1'&&location.hash==='#monthly')$('f_pm').value='1';runGen()}
+function renderGen(c){G=c;var gen=$("gen"),editorial=gen.querySelector("[data-calculator-editorial]");var cf=L.find(function(x){return x.cat===c.cat&&!x.soon}),h='<p class="crumb"><a href="'+U('home')+'">홈</a> &gt; <a href="'+U(cf.id)+'">'+CATS[c.cat]+'</a> &gt; '+c.name+'</p><h1>'+c.name+'</h1><div class="tabs">'+L.filter(function(x){return x.cat===c.cat&&!x.soon}).map(function(t){return'<a href="'+U(t.id)+'"'+(t===c?' class="on"':'')+'>'+t.name+'</a>'}).join('')+'</div><div class="form"'+(c.id==='sev1'?' id="monthly"':'')+'>';c.fields.forEach(function(x){var d=x[2],i;i=Array.isArray(d)?'<select id="f_'+x[0]+'">'+d.map(function(o){return'<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')+'</select>':'<input id="f_'+x[0]+'" type="'+(typeof d==='string'?'date':'number')+'" value="'+d+'" step="any" inputmode="decimal">';h+='<div class="fr"><label for="f_'+x[0]+'">'+x[1]+'</label><div>'+i+(x[3]?'<span class="u">'+x[3]+'</span>':'')+'</div></div>'});h+='</div><div class="btns"><button type="button" id="go">계산하기</button><button type="button" class="gray" id="rs">초기화</button></div><div class="result" id="gres" aria-live="polite"></div>'+SH+'<p class="note">'+(c.note||'')+'</p>'+(c.gd?c.gd.map(function(g){return'<h2>'+g[0]+'</h2><p>'+g[1]+'</p>'}).join(''):'')+(c.info?'<h2>계산 기준</h2><div class="scroll"><table><tr><th>구분</th><th>설명</th></tr>'+c.info.map(function(r){return'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div>':'')+relHtml(c.id);gen.innerHTML=h;if(editorial)gen.appendChild(editorial);$('go').onclick=runGen;$('rs').onclick=function(){var budget=document.getElementById('loan-month-budget');if(budget)budget.value='';var term=document.getElementById('loan-term-extra');if(term)term.value='12';renderGen(c)};$('gen').oninput=runGen;if(c.id==='sev1'&&location.hash==='#monthly')$('f_pm').value='1';runGen()}
 function loanCases(v){
   var P=v.p,n=Math.round(v.y*12),r=v.r/1200;
   if(![P,v.r,v.y].every(Number.isFinite)||P<=0||v.r<0||v.r>100||n<1||n>600)return null;
@@ -126,12 +142,41 @@ function loanBudgetInfo(c,kind,budget){
  }
  return {count:count,first:first,max:max};
 }
-function loanCompare(cases){
+function loanTermComparison(v,cases,months,budget){
+ if(!cases||!Number.isInteger(months)||months<1)return null;
+ var kind=+v.kind,from=cases[kind];
+ if(!from||from.n+months>600)return null;
+ var to=loanCases({p:v.p,r:v.r,y:(from.n+months)/12})[kind];
+ return {from:from,to:to,kind:kind,monthlyBefore:kind===2?from.regular:from.first,monthlyAfter:kind===2?to.regular:to.first,overBefore:Number.isFinite(budget)?loanBudgetInfo(from,kind,budget).count:null,overAfter:Number.isFinite(budget)?loanBudgetInfo(to,kind,budget).count:null};
+}
+function moneyChange(before,after){
+ var d=Math.round(after)-Math.round(before);
+ return d===0?'변화 없음':f(Math.abs(d))+(d>0?' 증가':' 감소');
+}
+function loanTermView(v,cases,budget){
+ var out=$('loan-term-result'),choice=$('loan-term-extra');if(!out||!choice)return;
+ out.replaceChildren();
+ function line(t){var p=document.createElement('p');p.textContent=t;out.appendChild(p)}
+ if(!cases){line('위 대출 조건을 확인하면 기간을 비교할 수 있어요.');return}
+ var more=+choice.value,c=loanTermComparison(v,cases,more,budget);
+ if(!c){var left=600-cases[0].n;line(left>0?'현재 조건에서는 최대 '+left+'개월까지 더 비교할 수 있어요. 더 짧은 기간을 골라 주세요.':'계산기에서 지원하는 최대 기간(50년)이에요.');return}
+ line(c.from.name+' · '+c.from.n+'개월 → '+c.to.n+'개월');
+ var rows=document.createElement('dl');rows.className='rows';
+ function row(k,s){var d=document.createElement('dt'),a=document.createElement('dd');d.textContent=k;a.textContent=s;rows.appendChild(d);rows.appendChild(a)}
+ function compare(k,b,a){row(k,f(b)+' → '+f(a));row(k+' 변화',moneyChange(b,a))}
+ compare(c.kind===0?'월 상환액':c.kind===1?'첫 달 상환액':'만기 전 월 이자',c.monthlyBefore,c.monthlyAfter);
+ if(c.kind===2)row('만기 상환액',f(c.from.last)+' → '+f(c.to.last));
+ compare('총 이자',c.from.interest,c.to.interest);
+ if(c.overBefore!==null)row('월 예산을 넘는 달',c.overBefore+'개월 → '+c.overAfter+'개월');
+ out.appendChild(rows);
+}
+function loanCompare(cases,v){
  var body=document.getElementById('loan-compare-body');if(!body)return;
  body.replaceChildren();body.closest('table').hidden=!cases;
  var input=document.getElementById('loan-month-budget'),status=document.getElementById('loan-budget-status');
  var budget=input&&!input.validity.badInput?readOptionalWon(input.value):NaN,active=Number.isFinite(budget);
  if(status)status.textContent=!cases?'위 대출 조건을 확인하면 비교표가 다시 표시돼요.':active?'월 '+f(budget)+'을 초과하는 달의 수를 표시해요.':Number.isNaN(budget)?'월 상환 예산은 0원 이상, 원 단위로 입력해 주세요.':'월 상환 예산을 넣으면 예산을 넘는 달을 확인할 수 있어요.';
+ loanTermView(v,cases,budget);
  if(!cases)return;
  cases.forEach(function(c,k){var row=document.createElement('tr'),th=document.createElement('th');th.scope='row';th.textContent=c.name;row.appendChild(th);[c.first,c.last,c.interest].forEach(function(x){var cell=document.createElement('td');cell.textContent=f(x);row.appendChild(cell)});var last=document.createElement('td');var info=active?loanBudgetInfo(c,k,budget):null;last.textContent=!info?'미입력':!info.count?'없음':info.count+'개월';if(info&&info.count){var note=document.createElement('small');note.className='loan-budget-detail';note.textContent='첫 '+info.first+'회차 · 최대 '+f(info.max)+' 초과';last.appendChild(note)}row.appendChild(last);body.appendChild(row)});
 }
@@ -140,7 +185,7 @@ function runGen(){
   var monthly=$('f_pm').value==='1';
   ['p3','pd','a1','a2','a3','d1','d2','d3'].forEach(function(id){var group=$('f_'+id).closest('.fr');if(group)group.hidden=monthly?['p3','pd'].includes(id):!['p3','pd'].includes(id)});
  }
- var v={};G.fields.forEach(function(x){var e=$('f_'+x[0]);v[x[0]]=typeof x[2]==='string'?new Date(e.value+'T00:00:00'):(G.id==='loan'||G.id==='sev1'&&['bonus','leave','ord'].indexOf(x[0])<0)&&e.value===''?NaN:+e.value});var r=G.fn(v);if(G.id==='loan')loanCompare(r.cases);$('gres').innerHTML='<div class="big">'+r.big+'</div><dl class="rows">'+r.rows.map(function(a){return'<dt>'+a[0]+'</dt><dd>'+a[1]+'</dd>'}).join('')+'</dl>'+(r.warn?'<div class="warn">'+r.warn+'</div>':'')}
+ var v={};G.fields.forEach(function(x){var e=$('f_'+x[0]);v[x[0]]=typeof x[2]==='string'?new Date(e.value+'T00:00:00'):(G.id==='loan'||G.id==='sev1'&&['bonus','leave','ord'].indexOf(x[0])<0)&&e.value===''?NaN:+e.value});var r=G.fn(v);if(G.id==='loan')loanCompare(r.cases,v);$('gres').innerHTML='<div class="big">'+r.big+'</div><dl class="rows">'+r.rows.map(function(a){return'<dt>'+a[0]+'</dt><dd>'+a[1]+'</dd>'}).join('')+'</dl>'+(r.warn?'<div class="warn">'+r.warn+'</div>':'')}
 function build(){
  var side='',nav='';
  CATS.forEach(function(c,i){

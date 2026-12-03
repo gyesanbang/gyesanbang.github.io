@@ -16,7 +16,12 @@
     }
     return {rows, fees, total: amount + fees, first: rows[0].payment, average: Math.round((amount + fees) / months)};
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = {estimateCardInstallment};
+  function compareInstallmentTerm(amount, months, annualRate, extra) {
+    if (!Number.isInteger(extra) || extra < 1 || months + extra > Math.min(36, amount)) return null;
+    return {from: estimateCardInstallment(amount, months, annualRate),
+      to: estimateCardInstallment(amount, months + extra, annualRate)};
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = {estimateCardInstallment, compareInstallmentTerm};
   if (typeof document === 'undefined') return;
   const form = document.querySelector('#installment-form');
   if (!form) return;
@@ -25,6 +30,35 @@
   const amount = form.elements.namedItem('amount'), months = form.elements.namedItem('months'), rate = form.elements.namedItem('rate');
   const mode = form.elements.namedItem('mode');
   const showMoney = n => won.format(n) + '원';
+  const extension = document.querySelector('#installment-extra'), termResult = document.querySelector('#installment-term-result');
+  function showTermComparison() {
+    if (!extension || !termResult) return;
+    const n = months.valueAsNumber, add = +extension.value;
+    const comparison = compareInstallmentTerm(amount.valueAsNumber, n, mode.value === 'free' ? 0 : rate.valueAsNumber, add);
+    termResult.replaceChildren();
+    const heading = document.createElement('p');
+    termResult.append(heading);
+    if (!comparison) {
+      const maxExtra = Math.min(36, amount.valueAsNumber) - n;
+      heading.textContent = maxExtra > 0 ? '최대 ' + maxExtra + '개월까지 더 비교할 수 있어요. 더 짧은 기간을 골라 주세요.' : '현재 조건에서는 더 긴 기간을 비교할 수 없어요.';
+      return;
+    }
+    heading.textContent = n + '개월 → ' + (n + add) + '개월';
+    const rows = document.createElement('dl');
+    rows.className = 'rows';
+    const {from, to} = comparison;
+    function row(label, value) {
+      const dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; rows.append(dt, dd);
+    }
+    for (const [name, key] of [['첫 달 납부액','first'],['평균 월 납부액','average'],['총 수수료','fees']]) {
+      const delta = to[key] - from[key];
+      row(name, showMoney(from[key]) + ' → ' + showMoney(to[key]));
+      row(name + ' 변화', delta ? showMoney(Math.abs(delta)) + (delta > 0 ? ' 증가' : ' 감소') : '변화 없음');
+    }
+    termResult.append(rows);
+  }
+  if (extension) extension.addEventListener('change', () => { if (!out.hidden) showTermComparison(); });
   function clear() {
     out.hidden = true;
     error.textContent = '';
@@ -35,7 +69,7 @@
   }
   mode.addEventListener('change', syncMode);
   form.addEventListener('input', clear);
-  form.addEventListener('reset', () => { clear(); queueMicrotask(syncMode); });
+  form.addEventListener('reset', () => { clear(); if (extension) extension.value = '3'; queueMicrotask(syncMode); });
   form.addEventListener('submit', event => {
     event.preventDefault();
     clear();
@@ -54,6 +88,7 @@
         return tr;
       });
       out.querySelector('tbody').replaceChildren(...rows);
+      showTermComparison();
       out.hidden = false;
     } catch (e) { error.textContent = e.message; }
   });
