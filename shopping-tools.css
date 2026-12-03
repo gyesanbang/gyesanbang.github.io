@@ -1,0 +1,10 @@
+.shopping-calc .form{border-top:1px solid var(--line)}
+.shopping-calc .result[hidden],.shopping-calc .warn:empty{display:none}
+.shopping-calc .shopping-table{overflow-x:auto;margin-top:.65rem}
+.shopping-calc table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+.shopping-calc caption{text-align:left;padding:.5rem 0}
+.shopping-calc td,.shopping-calc th{border-bottom:1px solid var(--line);text-align:right;padding:.5rem}
+.shopping-calc tr>:first-child{text-align:left}
+.shopping-calc details{margin-top:1rem}
+.shopping-calc summary{cursor:pointer;width:fit-content}
+.shopping-calc .fr>div p{margin:.3rem 0 0}
