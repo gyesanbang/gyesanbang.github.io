@@ -217,3 +217,9 @@ header nav a::after{bottom:4px}
  .loan-compare-cards:not([hidden]){display:grid;gap:7px}
  .loan-case .rows{margin:4px 0 0;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:3px 12px}
 }
+
+/* Official basis is close to the result instead of buried below explanatory copy. */
+.rule-basis{margin:14px 0 18px;padding:11px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--sub);font-size:14px}
+.rule-basis strong{color:var(--ink);margin-right:5px}
+.rule-basis ul{display:flex;flex-wrap:wrap;gap:0 16px;margin:5px 0 0;padding:0;list-style:none}
+.rule-basis a{display:inline-flex;align-items:center;min-height:40px}

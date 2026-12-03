@@ -120,3 +120,50 @@ test('example labels reflect the original working and borrowing assumptions',()=
  assert.equal(view.values[2][1],'720000원');
  assert.equal(view.detail,'첫 12회차 · 최대 11010000원 초과');
 });
+
+const labor=()=>vm.runInNewContext(excerpt('var ruleSources=','var L=[P(')+';({dismissalRule,ordinaryRule,maternityRule,insuranceRule,proratedRule,insuranceDefault,insurancePeriods})',{f:n=>Math.round(n).toLocaleString('ko-KR')+'원'});
+test('dismissal notice is 30 days or no statutory notice pay; never a sliding scale',()=>{
+ const {dismissalRule:f}=labor();
+ for(const nd of [0,6,20,29])assert.match(f({ow:82560,nd,exception:0}).big,/2,476,800원/);
+ assert.match(f({ow:82560,nd:30,exception:0}).big,/0원/);
+ assert.match(f({ow:82560,nd:7,exception:1}).big,/법정 예외/);
+ assert.match(f({ow:82560,nd:7,exception:2}).big,/예외가 없을 때 최소/);
+ for(const nd of [NaN,-1,15.5]) assert.equal(f({ow:82560,nd,exception:0}).rows.length,0);
+});
+test('ordinary wage uses daily contractual hours and blocks an impossible divisor',()=>{
+ const {ordinaryRule:f}=labor();
+ const v={pay:2500000,hrs:209,day:4};
+ assert.match(f(v).big,/11,962원/);assert.equal(f(v).rows[0][1],'47,847원');
+ for(const hrs of [0,-1,NaN])assert.equal(f({...v,hrs}).rows.length,0);
+});
+test('maternity distinguishes employer top-up and 60/75-day paid periods, including 100-day leave',()=>{
+ const {maternityRule:f}=labor();
+ const v={pay:3e6,tw:90,co:0,eligible:1,cap:22e5,flo:2156880};
+ assert.match(f(v).big,/8,200,000원/);
+ assert.equal(f(v).rows[4][1],'1,600,000원');
+ assert.match(f({...v,tw:100}).big,/8,933,333원/);
+ assert.match(f({...v,tw:120}).big,/10,800,000원/);
+ const large=f({...v,tw:100,co:1});
+ assert.equal(large.rows[2][1],'40일');assert.equal(large.rows[4][1],'6,000,000원');
+ assert.match(f({...v,eligible:0}).big,/6,000,000원/);
+ assert.match(f({...v,flo:23e5}).big,/상·하한을 확인/);
+});
+test('insurance changes rate and bases independently and keeps unconfirmed half-year provisional',()=>{
+ const {insuranceRule:f,insuranceDefault:d,insurancePeriods:p}=labor();
+ assert.deepEqual(['2026-06-30','2026-07-01','2027-01-01','2027-07-01'].map(d),[0,1,2,3]);
+ const calc=(period,pay)=>f({...p[period],period,pay});
+ assert.equal(calc(0,8000000).rows[1][1],'302,575원');
+ assert.equal(calc(1,8000000).rows[1][1],'313,025원');
+ assert.equal(calc(2,8000000).rows[1][1],'329,500원');
+ assert.match(calc(2,3000000).warn,/2026년 고시/);
+ assert.match(calc(3,3000000).big,/요율만/);
+ assert.equal(calc(1,200000).rows[2][1],'10,080원');
+ assert.equal(calc(1,200000000).rows[2][1],'4,591,740원');
+});
+test('proration rejects 0 or impossible days, while allowing no paid days',()=>{
+ const {proratedRule:f}=labor();
+ assert.match(f({sal:2500000,md:30,wd:15}).big,/1,250,000원/);
+ assert.match(f({sal:2500000,md:30,wd:0}).big,/0원/);
+ assert.equal(f({sal:2500000,md:0,wd:0}).rows.length,0);
+ assert.equal(f({sal:2500000,md:30,wd:31}).rows.length,0);
+});
