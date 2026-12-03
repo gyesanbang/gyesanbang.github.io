@@ -665,7 +665,9 @@ function initToolSearch(){
    matches.forEach(function(x){var li=document.createElement('li'),a=document.createElement('a');a.href=U(x.id);a.textContent=x.name;li.appendChild(a);list.appendChild(li)});
  }
  input.addEventListener('input',filter);
- input.closest('form').addEventListener('submit',function(e){e.preventDefault();filter();var first=list.querySelector('a');if(first)first.focus()});
+ var form=input.closest('form');
+ form.addEventListener('submit',function(e){e.preventDefault();filter();var first=list.querySelector('a');if(first)first.focus()});
+ form.hidden=false;
 }
 initToolSearch();
 function weeklyRestResult(v,h,d,full,employed){

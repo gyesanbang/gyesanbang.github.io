@@ -253,3 +253,10 @@ body[data-page="home"] .shell.site-shell{max-width:1040px;padding:0 clamp(16px,4
 .site-shell .btns{flex-wrap:wrap}
 .site-shell .fr>div,.site-shell .fr input,.site-shell .fr select{min-width:0}
 @media (max-width:420px){.site-shell .btns button{padding-inline:clamp(14px,5vw,23px)}}
+
+/* Keep site links readable with a usable target on narrow and wide screens. */
+.footer-links{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px}
+.footer-links a{display:inline-flex;align-items:center;min-height:38px;font-weight:500;text-decoration:underline;text-underline-offset:.2em}
+.footer-links a[aria-current="page"]{font-weight:700;text-decoration-thickness:2px}
+.footer-note{margin:10px 0 0;line-height:1.6}
+.contact-address{overflow-wrap:anywhere}
