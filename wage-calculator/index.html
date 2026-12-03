@@ -26,7 +26,7 @@
 <section id="wage">
 <p class="crumb"><a href="../">홈</a> &gt; <a href="../wage-calculator/">급여·노동</a> &gt; 임금 계산기 (시급·월급)</p>
 <h1>임금 계산기 (시급·월급)</h1><div class="tabs" data-t="wage"><a class="on" href="../wage-calculator/">임금 계산기 (시급·월급)</a><a href="../weekly-holiday-pay/">주휴수당 계산기</a><a href="../ordinary-wage/">통상임금</a><a href="../overtime-pay/">연장·야간·휴일수당</a><a href="../annual-leave-pay/">연차미사용수당</a><a href="../annual-leave-days/">연차 발생일수 계산기</a><a href="../business-suspension-pay/">휴업수당</a><a href="../maternity-leave-pay/">출산전후휴가 급여</a><a href="../average-wage/">평균임금 계산기</a><a href="../prorated-pay/">급여 일할 계산</a><a href="../dismissal-pay/">해고수당</a><a href="../late-payment-interest/">체불 지연이자</a></div>
-<p class="lead">시급으로 월급을 구하거나, 월급으로 시급을 거꾸로 계산해요. 주휴수당은 자동으로 반영됩니다.</p>
+<p class="lead">시급으로 월급을 구하거나, 월급으로 시급을 거꾸로 계산해요. 주휴수당은 지급 조건을 충족한다고 보고 계산해요. 해당하지 않으면 포함 옵션을 끄세요.</p>
 <div class="panel">
 <div aria-label="계산 방향" class="seg" role="group">
 <button aria-pressed="true" id="m1" type="button">시급 → 월급</button>
@@ -40,8 +40,8 @@
 </div>
 <label class="check"><input checked="" id="jh" type="checkbox"/> 주휴수당 포함 (주 15시간 이상일 때만 적용)</label>
 <div aria-live="polite" class="result">
-<div class="big" id="big">월급 2,152,457원</div>
-<dl class="rows" id="rows"><dt>주 소정근로시간</dt><dd>40.0시간</dd><dt>주휴시간</dt><dd>8.0시간</dd><dt>월 환산시간</dt><dd>208.6시간</dd><dt>주급(주휴 포함)</dt><dd>495,360원</dd><dt>연봉 환산(세전)</dt><dd>25,829,486원</dd><dt>적용 시급</dt><dd>10,320원</dd></dl>
+<div class="big" id="big">월급 2,156,880원</div>
+<dl class="rows" id="rows"><dt>주 소정근로시간</dt><dd>40.0시간</dd><dt>주휴시간</dt><dd>8.0시간</dd><dt>월 환산시간</dt><dd>209시간 (공식 월 환산 기준)</dd><dt>주급(주휴 포함)</dt><dd>495,360원</dd><dt>연봉 환산(세전)</dt><dd>25,882,560원</dd><dt>적용 시급</dt><dd>10,320원</dd></dl>
 <div class="warn" hidden="" id="warn"></div>
 </div>
 </div>
@@ -54,16 +54,20 @@
 <ol>
 <li>주 소정근로시간 = 1일 근로시간 × 주 근무일수</li>
 <li>주휴시간 = 주 소정근로시간 ÷ 40 × 8 (주 40시간 초과분은 40시간으로 제한)</li>
-<li>월 환산시간 = (주 소정근로시간 + 주휴시간) × 365 ÷ 7 ÷ 12</li>
+<li>월 환산시간: 주 40시간에 주휴 8시간을 더하는 표준 조건은 공식 기준인 209시간을 사용해요. 그 외에는 (주 소정근로시간 + 적용한 주휴시간) × 365 ÷ 7 ÷ 12로 월평균을 구해요.</li>
 <li>월급 = 시급 × 월 환산시간</li>
 </ol>
-<p>주 40시간, 주 5일 근무라면 월 환산시간이 약 209시간이라서 월급 = 시급 × 209로 계산돼요.</p>
+<p>아래는 2026년 시급으로 계산한 예시예요. 2027년 시급 10,700원을 같은 209시간에 곱하면 세전 월 2,236,300원이에요. <a href="https://minimumwage.go.kr/minWage/policy/decisionMain.do">최저임금위원회 연도별 결정현황</a>에서 적용 연도를 확인할 수 있어요.</p>
 <h3>계산 예시</h3>
 <div class="scroll"><table>
 <tbody><tr><th>시급</th><th>근무 조건</th><th>월 환산시간</th><th>월급(세전)</th></tr>
-<tr><td>10,320원</td><td>하루 8시간, 주 5일</td><td>약 209시간</td><td>약 2,156,880원</td></tr>
-<tr><td>10,320원</td><td>하루 4시간, 주 5일</td><td>약 104.5시간</td><td>약 1,078,440원</td></tr>
+<tr><td>10,320원</td><td>하루 8시간, 주 5일</td><td>209시간</td><td>2,156,880원</td></tr>
+<tr><td>10,320원</td><td>하루 4시간, 주 5일</td><td>약 104.3시간</td><td>약 1,076,229원</td></tr>
 </tbody></table></div>
+<h2 id="paycheck">급여명세서와 대조하는 순서</h2>
+<p>예를 들어 하루 4시간씩 주 5일 일한다면 계약상 주 20시간을 먼저 확인해요. 주휴 지급 조건을 충족하는 주를 가정하면 주휴 4시간을 더해요. 2026년 시급 10,320원이라면 이 계산기의 월평균 환산액은 세전 약 1,076,229원이에요. 이 값은 통장 입금액이나 특정 달에 일한 시간의 합계가 아니에요.</p>
+<ol><li>근로계약서의 시급과 근무시간을 입력해요. 휴게시간은 뺀 실제 소정근로시간이에요.</li><li>명세서에서 <strong>기본급·주휴수당·연장수당과 지급총액</strong>을 확인해요. 주휴가 이미 기본급에 들어 있다면 다시 더하지 않아요.</li><li>입금액과 차이가 있다면 먼저 명세서의 공제합계를 확인해요. 급여기간 중 입사하거나 실제 근무시간이 달라졌다면 월평균 결과와 달라질 수 있어요.</li></ol>
+<p><a href="../weekly-holiday-pay/">이번 주 주휴수당 확인</a> · <a href="../overtime-pay/">연장·야간·휴일수당 나눠 보기</a> · <a href="../prorated-pay/">월 중간 입사한 경우 급여 일할 계산</a></p>
 <h2>임금·수당 한눈에 보기</h2>
 <p>근로자에게 지급되는 주요 수당을 한 번에 정리했어요. 수당마다 조건과 계산 방식이 달라서 자세한 금액은 상황에 맞게 확인해야 해요.</p>
 <div class="scroll"><table>
@@ -103,4 +107,4 @@
 </div></footer>
 
 
-<script defer="" src="../app.js"></script><script defer="" src="../promo.js"></script></body></html>
+<script defer="" src="../app.js?v=20261203-review1"></script><script defer="" src="../promo.js"></script></body></html>
