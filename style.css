@@ -121,3 +121,15 @@ body:not(:has(#home:not([hidden]))) .topc .tt{font-size:36px}
 header nav{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto}
 header nav a{padding:13px 14px;white-space:nowrap;font-size:14px}header nav a::after{left:14px;right:14px}}
 @media (prefers-reduced-motion:reduce){.topc .rowm,.topc .box{animation:none}header nav a::after{transition:none}}
+
+/* Calculator finder: accessible in the site’s existing theme and at narrow widths. */
+#tool-search-form{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+#tool-search-form label{display:block;font-weight:700;font-size:14px}
+.tool-search-row{display:flex;align-items:stretch;gap:8px;margin-top:5px}
+.tool-search-row input{min-width:0;flex:1;margin:0}
+.tool-search-row button{min-height:44px;padding:0 13px;border:0;border-radius:5px;background:var(--ink);color:var(--surface);font:inherit;white-space:nowrap}
+#tool-search-results{margin:4px 0;padding-inline-start:22px}
+#tool-search-results:empty,#tool-search-status:empty{display:none}
+#tool-search-results a{display:inline-block;padding:5px 0}
+#scan-status,#image-status{overflow-wrap:anywhere}
+.btns button:disabled{opacity:.55;cursor:not-allowed}

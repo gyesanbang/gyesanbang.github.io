@@ -1,0 +1,39 @@
+const {test}=require('node:test'), assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../../app.js'),'utf8');
+const excerpt=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
+test('loan schedule compares first, last and total interest on identical terms',()=>{
+ const f=vm.runInNewContext(excerpt('function loanCases(','function loanCompare(')+';loanCases');
+ const rows=f({p:12000000,r:6,y:1});
+ assert.equal(Math.round(rows[0].first),1032797);assert.equal(Math.round(rows[0].interest),393566);
+ assert.equal(rows[1].first,1060000);assert.equal(rows[1].last,1005000);assert.equal(rows[1].interest,390000);
+ assert.equal(rows[2].first,60000);assert.equal(rows[2].last,12060000);assert.equal(rows[2].interest,720000);
+ const single=f({p:12000000,r:6,y:1/12});assert.equal(single[2].first,single[2].last);
+ const zero=f({p:12000000,r:0,y:1});assert.equal(zero[0].first,1e6);assert.equal(zero[2].last,12000000);
+ const tiny=f({p:12000000,r:1e-12,y:1});assert.equal(Math.round(tiny[0].first),1e6);
+ for(const v of [{p:1,r:-2,y:1},{p:1,r:NaN,y:1},{p:0,r:0,y:1},{p:1,r:0,y:300},{p:1,r:0,y:0}])assert.equal(f(v),null);
+});
+const flush=()=>new Promise(r=>setImmediate(r));
+function imageFixture(code){
+ const els={},queue=[],events=[];
+ const el=id=>els[id]??(els[id]={files:[],textContent:'',replaceChildren(){events.push('clear:'+id)}});
+ const ctx=vm.createContext({$:el,SC:{hidden:true},SI:null,scan(){events.push('scan')},icR(){events.push('convert')},loadImgs(files,revoke){assert.equal(revoke,true);return new Promise((resolve,reject)=>queue.push({files,resolve,reject}))},Array});
+ vm.runInContext(code,ctx);
+ const select=(id,f)=>{el(id).files=[{name:f}];el(id).onchange();return queue.at(-1)};
+ return {el,ctx,select,events};
+}
+test('scan disables saving during decode and ignores an older image completing late',async()=>{
+ const h=imageFixture(excerpt('var scanGeneration=','function scan(){'));
+ const a=h.select('sf','old.png');const b=h.select('sf','new.png');
+ assert.equal(h.el('sdi').disabled,true);assert.equal(h.el('sdp').disabled,true);
+ b.reject(Error('invalid'));await flush();a.resolve([{im:{width:1,height:1}}]);await flush();
+ assert.equal(h.events.includes('scan'),false);assert.equal(h.ctx.SC.hidden,true);assert.equal(h.el('sdp').disabled,true);
+ const c=h.select('sf','good.png');c.resolve([{im:{width:1,height:1}}]);await flush();
+ assert.equal(h.ctx.SC.hidden,false);assert.equal(h.el('sdp').disabled,false);
+});
+test('image converter replaces prior file state and ignores stale decodes',async()=>{
+ const h=imageFixture(excerpt('var IC=[],imageGeneration=',"$('ifm').oninput="));
+ const a=h.select('if','old.png');const b=h.select('if','new.png');
+ b.reject(Error('invalid'));await flush();a.resolve([{im:{},name:'old.png'}]);await flush();
+ assert.equal(h.ctx.IC.length,0);assert.equal(h.events.includes('convert'),false);
+ const c=h.select('if','good.png');c.resolve([{im:{},name:'good.png'}]);await flush();assert.equal(h.ctx.IC[0].name,'good.png');
+});
