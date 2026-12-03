@@ -174,7 +174,8 @@ function crossToolAudit(){
  const sev=excerpt('function sev(v)','var ruleSources=');
  const loan=excerpt('function loanCases(','function loanBudgetInfo(');
  const fx=excerpt('function fxValues(','async function fxLoad(');
- return vm.runInNewContext(defs+sev+block+loan+fx+';({L,annualRule,annualPeriod,jobBenefitRule,uiLimits,overtimeRule,generalInputIssue,fxValues,ecbRate})',
+ const military=excerpt('function militaryServiceResult(','function runGen(');
+ return vm.runInNewContext(defs+sev+block+loan+fx+military+';({L,annualRule,annualPeriod,jobBenefitRule,uiLimits,overtimeRule,generalInputIssue,fxValues,ecbRate})',
   {f:n=>Math.round(n).toLocaleString('ko-KR')+'원',statutoryWage:10320,wageYear:'2026',koreaDay:'2026-12-04',wageText:n=>String(n)});
 }
 test('annual leave distinguishes last day of exactly one year, attendance, and 15-hour eligibility',()=>{
