@@ -85,14 +85,17 @@ function restHours(weekly,ordinaryDays){return weekly/([5,6].includes(ordinaryDa
 function calc(){
 var v=+$("main").value,h=+$("hpd").value,d=+$("dpw").value,mw=+$("minw").value;
 var big=$("big"),rows=$("rows"),warn=$("warn");warn.hidden=true;
+var receiptContext=document.getElementById('wage-result-context'),receiptExplain=document.getElementById('wage-result-explain');
 var ordinaryDays=+$("wage-rest-days").value||5;
 var example=ordinaryDays===5&&wageExample(mode,v,h,d,$("jh").checked,statutoryWage),badge=document.getElementById('wage-basis');
 if(badge)badge.textContent=example?'예시 결과 · 시급과 근무시간을 내 조건으로 바꿔 보세요.':'입력한 근무조건으로 계산한 결과';
 var inputIssue=!(Number.isSafeInteger(v)&&v>0&&v<=1000000000000)?'0원 초과, 1조 원 이하의 금액을 원 단위로 입력해 주세요.':basicWorkHoursIssue(h,d);
-if(inputIssue){big.textContent="근무조건을 다시 확인해 주세요";rows.innerHTML="";warn.hidden=false;warn.textContent=inputIssue;if(badge)badge.textContent='';updatePaycheck(null);return}
+if(inputIssue){if(receiptContext)receiptContext.hidden=true;if(receiptExplain)receiptExplain.hidden=true;big.textContent="근무조건을 다시 확인해 주세요";rows.innerHTML="";warn.hidden=false;warn.textContent=inputIssue;if(badge)badge.textContent='';updatePaycheck(null);return}
 var wk=h*d,jh=($("jh").checked&&wk>=15)?restHours(wk,ordinaryDays):0;
 var standard=wk===40&&jh===8,mo=standard?209:(wk+jh)*365/7/12,hourly;
-if(mode===1){hourly=v;big.textContent="월급 "+f(v*mo)}else{hourly=v/mo;big.textContent="시급 "+f(hourly)}
+if(mode===1){hourly=v;big.textContent="예상 월급 "+f(v*mo)}else{hourly=v/mo;big.textContent="환산 시급 "+f(hourly)}
+if(receiptContext){receiptContext.hidden=false;receiptContext.textContent='세전 · '+(jh?'주휴 포함':'주휴 미포함')}
+if(receiptExplain)receiptExplain.hidden=false;
 rows.innerHTML="<dt>주 소정근로시간</dt><dd>"+wk.toFixed(1)+"시간</dd><dt>주휴시간</dt><dd>"+jh.toFixed(1)+"시간</dd><dt>월 환산시간</dt><dd>"+(standard?"209시간 (공식 월 환산 기준)":mo.toFixed(1)+"시간 (월평균)")+"</dd><dt>주급"+(jh?"(주휴 포함)":"(주휴 미포함)")+"</dt><dd>"+f(hourly*(wk+jh))+"</dd><dt>연봉 환산(세전)</dt><dd>"+f(hourly*mo*12)+"</dd><dt>적용 시급</dt><dd>"+f(hourly)+"</dd>";
 updatePaycheck(mode===1?v*mo:v,example);
 if(mw>0&&hourly<mw){warn.hidden=false;warn.textContent="적용 시급이 기준 최저시급("+f(mw)+")보다 낮아요. 비교용 환산값이에요. 실제 최저임금 적용 여부는 아래 공식 모의계산과 대조해 보세요."}}
@@ -444,7 +447,7 @@ function runGen(){
   $('f_att').closest('.fr').hidden=!applies||!valid||y<1;
   $('f_full').closest('.fr').hidden=!applies||!valid||y>=1&&v.att!==2;
  }
- var err=generalInputIssue(G,v),r=err?badRule(err):G.fn(v);if(G.id==='loan')loanCompare(r.cases,v);var sampleRule=ruleAttrs[G.id]&&r.rows.length&&(G.id==='ins4'?v.pay===3000000&&v.period<3:G.fields.every(function(x){return v[x[0]]===(Array.isArray(x[2])?x[2][0][0]:x[2])}));$('gres').innerHTML=(G.id==='gold'&&r.rows.length?'<div class="result-badge">'+goldBasisNote(v)+'</div>':'')+(sampleRule?'<div class="result-badge">기본 입력값으로 계산한 예시</div>':'')+(G.id==='loan'&&r.cases?'<div class="result-badge">'+(isLoanExample(v)?'예시 결과 · 위 대출 조건을 내 조건으로 바꿔 보세요.':'입력한 대출 조건으로 계산한 결과')+'</div>':'')+'<div class="big">'+r.big+'</div><dl class="rows">'+r.rows.map(function(a){return'<dt>'+a[0]+'</dt><dd>'+a[1]+'</dd>'}).join('')+'</dl>'+(r.warn?'<div class="warn">'+r.warn+'</div>':'')}
+ var err=generalInputIssue(G,v),r=err?badRule(err):G.fn(v);if(G.id==='loan')loanCompare(r.cases,v);var sampleRule=ruleAttrs[G.id]&&r.rows.length&&(G.id==='ins4'?v.pay===3000000&&v.period<3:G.fields.every(function(x){return v[x[0]]===(Array.isArray(x[2])?x[2][0][0]:x[2])}));$('gres').innerHTML=(G.id==='gold'&&r.rows.length?'<div class="result-badge">'+goldBasisNote(v)+'</div>':'')+(sampleRule?'<div class="result-badge">기본 입력값으로 계산한 예시</div>':'')+(G.id==='loan'&&r.cases?'<div class="result-badge">'+(isLoanExample(v)?'예시 결과 · 위 대출 조건을 내 조건으로 바꿔 보세요.':'입력한 대출 조건으로 계산한 결과')+'</div>':'')+'<div class="big">'+r.big+'</div>'+(r.rows.length>0?'<p class="receipt-detail-title">이 금액이 나온 이유</p>':'')+'<dl class="rows">'+r.rows.map(function(a){return'<dt>'+a[0]+'</dt><dd>'+a[1]+'</dd>'}).join('')+'</dl>'+(r.warn?'<div class="warn">'+r.warn+'</div>':'')}
 function initSiteNavigation(){
  if(PG!=='home')return;
  var toolSection=document.getElementById('tools'),catalog=document.getElementById('tool-catalog');

@@ -77,6 +77,7 @@
     try {
       const r = estimateCardInstallment(amount.valueAsNumber, months.valueAsNumber, mode.value === 'free' ? 0 : rate.valueAsNumber);
       for (const key of ['first','average','fees','total']) out.querySelector('[data-result="' + key + '"]').textContent = showMoney(r[key]);
+      document.getElementById('installment-receipt-context').textContent = months.valueAsNumber + '개월 · ' + (mode.value === 'free' ? '무이자' : '연 수수료율 ' + rate.valueAsNumber + '%');
       const rows = r.rows.map(p => {
         const tr = document.createElement('tr');
         for (const [i,value] of [p.period + '회',showMoney(p.principal),showMoney(p.fee),showMoney(p.payment)].entries()) {

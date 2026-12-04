@@ -266,3 +266,32 @@ body[data-page="home"] .shell.site-shell{max-width:1040px;padding:0 clamp(16px,4
 input::placeholder,textarea::placeholder{color:var(--sub);opacity:1}
 .seg button:focus-visible{outline-offset:-4px}
 .seg button[aria-pressed="true"]:focus-visible{outline-color:var(--brand-ink)}
+
+/* Quiet brand masthead and receipt-like results; no changes to inputs or formulae. */
+body[data-page] .topc .rowm{-webkit-text-stroke:1px rgba(255,255,255,.075)}
+body[data-page="home"] #tool-search-form{margin:0 0 18px;padding:12px 15px;border-radius:9px}
+body[data-page="home"] #tool-search-form label{font-size:16px}
+body[data-page="home"] .tool-search-row input{min-height:44px}
+#tool-search:focus-visible,.tool-search-row button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.site-shell .result:not([hidden]){
+  --receipt-accent:#aa302a;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-top:3px solid var(--receipt-accent);
+  border-radius:10px;
+  padding:clamp(13px,3vw,22px);
+  overflow-wrap:anywhere;
+}
+:root[data-theme="dark"] .site-shell .result:not([hidden]){--receipt-accent:#ff8278}
+.site-shell .result .big{font-size:clamp(23px,5vw,36px);line-height:1.28;font-variant-numeric:tabular-nums;margin:4px 0 0}
+.site-shell .result:not([hidden]) .receipt-context{margin:5px 0 0;font-size:14px;font-weight:700;color:var(--sub);line-height:1.5}
+.site-shell .receipt-detail-title{border-top:1px dashed var(--line);margin:14px 0 8px;padding-top:10px;font-size:14px;font-weight:700}
+.site-shell .result .rows{min-width:0;margin-top:7px}
+.site-shell .result .rows:empty{display:none}
+.site-shell .result .rows dd{font-variant-numeric:tabular-nums;min-width:0}
+@media(max-width:700px){
+ body[data-page="home"] header nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+ body[data-page="home"] header nav a{padding-inline:3px;white-space:normal}
+ body[data-page="home"] #tool-search-form{padding:9px 11px;margin-bottom:13px}
+ .site-shell .result .rows{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:10px}
+}

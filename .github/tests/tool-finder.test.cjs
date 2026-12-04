@@ -15,5 +15,5 @@ test('default Korean phrases, punctuation and attached 계산기 resolve the int
 });
 test('unsupported enquiries do not turn into irrelevant recommendations',()=>{
  for(const q of ['', '계산기','!!!','엔화 환율','월세 세액공제'])assert.equal(find(q,fixture).length,0,q);
- assert.match(read('index.html'),/app\.js\?v=20261204-finder/);
+ assert.match(read('index.html'),/app\.js\?v=20261205-receipt/);
 });

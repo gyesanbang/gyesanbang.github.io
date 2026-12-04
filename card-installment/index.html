@@ -6,9 +6,9 @@
 <meta name="description" content="결제 금액과 할부 기간, 연 수수료율로 카드 할부 첫 달 청구액, 월평균, 총 수수료와 납부액을 계산해요."><link rel="canonical" href="https://gyesanbang.com/card-installment/">
 <meta property="og:type" content="website"><meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="계산방"><meta property="og:title" content="카드 할부 계산기 - 무이자·유이자 월 납부액 | 계산방"><meta property="og:description" content="결제 금액과 할부 기간, 연 수수료율로 카드 할부 첫 달 청구액, 월평균, 총 수수료와 납부액을 계산해요."><meta property="og:url" content="https://gyesanbang.com/card-installment/"><meta property="og:image" content="https://gyesanbang.com/icon-512.png">
 <link href="../favicon.svg" rel="icon" type="image/svg+xml"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
-<link href="../style.css?v=20261204-contrast" rel="stylesheet"><link href="../shopping-tools.css" rel="stylesheet">
+<link href="../style.css?v=20261205-receipt" rel="stylesheet"><link href="../shopping-tools.css" rel="stylesheet">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"계산방","item":"https://gyesanbang.com/"},{"@type":"ListItem","position":2,"name":"카드 할부 계산기","item":"https://gyesanbang.com/card-installment/"}]},{"@type":"WebApplication","name":"카드 할부 계산기","url":"https://gyesanbang.com/card-installment/","description":"결제 금액과 할부 기간, 연 수수료율로 카드 할부 첫 달 청구액, 월평균, 총 수수료와 납부액을 계산해요.","inLanguage":"ko-KR","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}]}</script>
-<script defer src="../app.js?v=20261205-audit"></script><script defer src="calculator.js?v=20261205"></script></head>
+<script defer src="../app.js?v=20261205-receipt"></script><script defer src="calculator.js?v=20261205-receipt"></script></head>
 <body class="noads" data-page="cardinst">
 <header><a aria-label="계산방 홈" class="topc" href="../"><span aria-hidden="true" class="rowm r1">2,847,310  18,420,000  632,649  D-39  3.5%  1,350,000  36세  2,847,310  18,420,000  632,649  D-39  3.5%  1,350,000  36세  </span><span aria-hidden="true" class="rowm r2">632,649  D-39  36세  2,847,310  18,420,000  3.5%  1,350,000  632,649  D-39  36세  2,847,310  18,420,000  3.5%  1,350,000  </span><span aria-hidden="true" class="rowm r3">18,420,000  3.5%  2,847,310  632,649  D-39  36세  1,350,000  18,420,000  3.5%  2,847,310  632,649  D-39  36세  1,350,000  </span><span class="box"><span class="tt">계산방</span><span class="sub">생활 속 숫자를 쉽고 정확하게</span><span class="tc">무료 계산기 <b id="cnt">29</b>개</span></span></a><div class="wrap bar"><nav aria-label="주요 메뉴" id="topnav"><a href="../wage-calculator/#wage-start">급여 검산</a><a href="../loan-repayment/#loan-start">대출·할부</a><a href="../#tools">전체 도구</a></nav></div></header>
 
@@ -25,6 +25,8 @@
 <p class="warn" id="installment-error" role="alert"></p>
 <section class="result" id="installment-result" aria-live="polite" aria-label="할부 예상 결과" hidden>
   <div class="big">첫 달 약 <span data-result="first"></span></div>
+  <p class="receipt-context" id="installment-receipt-context"></p>
+  <p class="receipt-detail-title">이 금액이 나온 이유</p>
   <dl class="rows"><dt>평균 월 납부액(원 단위 반올림)</dt><dd data-result="average"></dd><dt>총 수수료</dt><dd data-result="fees"></dd><dt>총 납부액</dt><dd data-result="total"></dd></dl>
   <h3>할부 개월 수를 늘리면?</h3>
   <label for="installment-extra">비교할 추가 기간</label>
