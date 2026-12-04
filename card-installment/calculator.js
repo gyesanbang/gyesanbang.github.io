@@ -93,4 +93,5 @@
     } catch (e) { error.textContent = e.message; }
   });
   syncMode();
+  form.querySelector('button[type="submit"]').disabled = false;
 })();

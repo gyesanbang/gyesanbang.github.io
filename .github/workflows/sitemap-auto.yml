@@ -40,23 +40,23 @@ jobs:
                   if tag=='meta' and (a.get('name') or '').lower() in ('robots','googlebot') and 'noindex' in (a.get('content') or '').lower(): self.skip=True
                   if tag=='link' and 'canonical' in (a.get('rel') or '').lower().split(): self.canonical=a.get('href')
           p=pathlib.Path('sitemap.xml')
-          old={}
+          old=[]
           for e in ET.parse(p).getroot():
-              loc=e.find('{*}loc'); mod=e.find('{*}lastmod')
-              if loc is not None: old[loc.text]=mod.text if mod is not None else ''
-          current={}
+              loc=e.find('{*}loc')
+              if loc is not None and loc.text not in old: old.append(loc.text)
+          current=set()
           for name in git('ls-files').splitlines():
               if not (name=='index.html' or name.endswith('/index.html')) or any(x.startswith(('.', '_')) for x in name.split('/')): continue
               url=base+name[:-len('index.html')]
               m=Meta(); m.feed(pathlib.Path(name).read_text(encoding='utf-8'))
-              if m.skip or (m.canonical and m.canonical not in (url,url.rstrip('/'))): continue
-              date=git('log','-1','--format=%cs','--',name)
-              current[url]=max(old.get(url,'') or '',date)
+              if m.skip or m.canonical!=url: continue
+              current.add(url)
           if not current or base not in current: raise RuntimeError('Missing homepage or empty sitemap')
           ordered=[u for u in old if u in current]+sorted(set(current)-set(old))
           out=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
           for u in ordered:
-              out.append('<url><loc>'+escape(u)+'</loc><lastmod>'+current[u]+'</lastmod></url>')
+              # Do not infer substantial content edits from template-only commits.
+              out.append('<url><loc>'+escape(u)+'</loc></url>')
           p.write_text('\n'.join(out+['</urlset>'])+'\n',encoding='utf-8')
           print('Sitemap URLs:',len(current),'added:',len(set(current)-set(old)),'removed:',len(set(old)-set(current)))
           PY

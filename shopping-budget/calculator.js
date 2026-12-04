@@ -40,6 +40,7 @@
   const error = document.getElementById('gb-budget-error');
   const summary = document.getElementById('gb-budget-summary');
   const detail = document.getElementById('gb-budget-detail');
+  const region = document.getElementById('gb-budget-result');
   const inputs = Object.fromEntries(fields.map(([key]) => [key, form.elements.namedItem(key)]));
   const won = new Intl.NumberFormat('ko-KR');
   const format = value => won.format(value) + '원';
@@ -47,6 +48,7 @@
     error.textContent = '';
     summary.textContent = '';
     detail.hidden = true;
+    region.hidden = true;
     for (const field of Object.values(inputs)) field.removeAttribute('aria-invalid');
   }
   function show() {
@@ -84,10 +86,12 @@
     summary.textContent = diff === 0 ? '예산을 딱 맞췄어요' :
       diff > 0 ? '예산 ' + format(diff) + ' 남아요' : '예산 ' + format(-diff) + ' 초과예요';
     detail.hidden = false;
+    region.hidden = false;
   }
   form.addEventListener('submit', e => { e.preventDefault(); show(); });
   form.addEventListener('reset', clear);
   form.addEventListener('input', () => {
     if (summary.textContent || error.textContent) clear();
   });
+  form.querySelector('button[type="submit"]').disabled = false;
 })();
