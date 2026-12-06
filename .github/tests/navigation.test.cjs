@@ -21,7 +21,7 @@ test('every sitemap-listed page has the same three working navigation targets an
  const listed=[...catalog.matchAll(/<a href="([^"]+)"/g)].map(x=>new URL(x[1],urlBase).href);
  assert.equal(listed.length,31);
  assert.equal(new Set(listed).size,31);
- assert.deepEqual([...listed].sort(),loc.filter(u=>!['','privacy/','terms/','about/','contact/'].includes(u.slice(urlBase.length))).sort());
+ assert.deepEqual([...listed].sort(),loc.filter(u=>!['','privacy/','terms/','about/','contact/','updates/'].includes(u.slice(urlBase.length))).sort());
 });
 test('directory hash opens the catalogue even when reached from another page, and repeat clicks re-open it',()=>{
  const events={},attrs={},actions=[],loc={hash:'#tools'},heading={focus(){actions.push('focus')}};
