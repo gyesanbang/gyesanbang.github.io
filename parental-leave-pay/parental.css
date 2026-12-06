@@ -1,14 +1,19 @@
-.parental-kicker{font-size:.8rem;letter-spacing:.08em;font-weight:750;color:#3b526d;margin:1rem 0 .4rem}
-.parental-calc fieldset{border:1px solid #d8dfe5;border-radius:1rem;padding:1rem;min-inline-size:0;margin:1.35rem 0 0}
-.parental-calc legend{font-weight:700;padding:0 .4rem}
-.parental-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
-.parental-fields label{font-size:.9rem;font-weight:650}
-.parental-fields input{display:block;width:100%;min-width:0;margin-top:.3rem;padding:.6rem .65rem}
-.parental-scope{display:flex;align-items:flex-start;gap:.55rem;font-size:.9rem}
-.parental-scope input{width:1.15rem;height:1.15rem;flex:none;margin:.12rem 0 0}
-.parental-receipt table{width:100%;border-collapse:collapse;font-size:.9rem}
-.parental-receipt caption{text-align:left;color:#435366;margin:0 0 .55rem}
-.parental-receipt th,.parental-receipt td{text-align:left;padding:.65rem .35rem;border-bottom:1px solid #d8dfe5}
-.parental-receipt td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.parental-calc fieldset{border:0;padding:0;min-inline-size:0;margin:1.1rem 0 0}
+.parental-legend{font-weight:700;padding:0;margin:0 0 .45rem}
+.parental-intro{color:var(--sub)}
+.parental-intro strong{color:var(--ink)}
+.site-shell .parental-calc .parental-fields .fr input{background:var(--surface);color:var(--ink);border:1px solid var(--line);min-height:44px;width:100%;font:inherit}
+.parental-fields .fr:has(+.parental-form-notes){border-bottom:0}
+.parental-fields .fr .u{flex:none}
+.parental-form-notes{border-top:1px solid var(--line);padding:10px 14px 12px}
+.parental-form-notes .note{margin:0 0 8px}
+.parental-scope{display:flex;align-items:flex-start;gap:.55rem;font-size:.9rem;color:var(--ink);cursor:pointer;min-height:26px}
+.parental-scope input{width:1.15rem;height:1.15rem;flex:none;margin:.22rem 0 0}
+.parental-result-label{font-size:.875rem;color:var(--sub);margin:0 0 .25rem}
+.parental-receipt table{width:100%;border-collapse:collapse;font-size:.9rem;white-space:normal}
+.parental-receipt caption{text-align:left;color:var(--sub);margin:0 0 .35rem}
+.parental-receipt th,.parental-receipt td{text-align:left;padding:.65rem .35rem;border-bottom:1px solid var(--line)}
+.parental-receipt th:first-child,.parental-receipt td:last-child{white-space:nowrap}
+.parental-receipt td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .parental-receipt thead th:last-child{text-align:right}
-@media (max-width:600px){.parental-fields{grid-template-columns:1fr}.parental-receipt th,.parental-receipt td{padding:.55rem .24rem}}
+@media(max-width:600px){.parental-form-notes{padding-inline:12px}.parental-receipt th,.parental-receipt td{padding:.55rem .24rem}}
