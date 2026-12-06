@@ -1,16 +1,16 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,'../..',p),'utf8');
 const origin='https://gyesanbang.com/';
-test('same six footer links on every canonical page, with valid destinations and current page',()=>{
+test('same five footer links on every canonical page, with valid destinations and current page',()=>{
  const urls=[...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
- const target=['about/','privacy/','terms/','contact/','https://onmoari.blogspot.com/','#tools'].map(p=>new URL(p,origin).href);
+ const target=['about/','privacy/','terms/','contact/','#tools'].map(p=>new URL(p,origin).href);
  for(const u of urls){
   const s=read(new URL(u).pathname.slice(1)+'index.html');
   const n=s.match(/<footer[^>]*>[\s\S]*?<nav class="footer-links" aria-label="사이트 하단">([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(n,u);
   const links=[...n.matchAll(/<a href="([^"]+)"([^>]*)>([^<]+)<\/a>/g)];
   assert.deepEqual(links.map(a=>new URL(a[1],u).href),target,u);
-  assert.deepEqual(links.map(a=>a[3]),['운영자 소개','개인정보처리방침','이용약관','문의하기','온모아리 블로그','전체 도구'],u);
+  assert.deepEqual(links.map(a=>a[3]),['운영자 소개','개인정보처리방침','이용약관','문의하기','전체 도구'],u);
   assert.deepEqual(links.filter(a=>a[2].includes('aria-current')).map(a=>new URL(a[1],u).href),target.slice(0,4).includes(u)?[u]:[],u);
   assert.doesNotMatch(s.match(/<footer[\s\S]*?<\/footer>/)[0],/10,320원/);
  }

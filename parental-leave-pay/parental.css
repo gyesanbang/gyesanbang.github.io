@@ -1,0 +1,14 @@
+.parental-kicker{font-size:.8rem;letter-spacing:.08em;font-weight:750;color:#3b526d;margin:1rem 0 .4rem}
+.parental-calc fieldset{border:1px solid #d8dfe5;border-radius:1rem;padding:1rem;min-inline-size:0;margin:1.35rem 0 0}
+.parental-calc legend{font-weight:700;padding:0 .4rem}
+.parental-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.parental-fields label{font-size:.9rem;font-weight:650}
+.parental-fields input{display:block;width:100%;min-width:0;margin-top:.3rem;padding:.6rem .65rem}
+.parental-scope{display:flex;align-items:flex-start;gap:.55rem;font-size:.9rem}
+.parental-scope input{width:1.15rem;height:1.15rem;flex:none;margin:.12rem 0 0}
+.parental-receipt table{width:100%;border-collapse:collapse;font-size:.9rem}
+.parental-receipt caption{text-align:left;color:#435366;margin:0 0 .55rem}
+.parental-receipt th,.parental-receipt td{text-align:left;padding:.65rem .35rem;border-bottom:1px solid #d8dfe5}
+.parental-receipt td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.parental-receipt thead th:last-child{text-align:right}
+@media (max-width:600px){.parental-fields{grid-template-columns:1fr}.parental-receipt th,.parental-receipt td{padding:.55rem .24rem}}
