@@ -34,8 +34,8 @@ test('advertising component excluded on file tools and legal pages without alter
 });
 test('canonical sitemap has no unverified modification dates, without losing submitted URLs',()=>{
  const xml=file('sitemap.xml'),urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
- assert.equal(urls.length,34);
- assert.equal(new Set(urls).size,34);
+ assert.equal(urls.length,35);
+ assert.equal(new Set(urls).size,35);
  assert.doesNotMatch(xml,/<lastmod>/);
  assert.match(file('usd-cash-rate/index.html'),/<h1>달러 환전 예상액 계산기<\/h1>/);
 });

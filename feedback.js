@@ -27,7 +27,8 @@ const feedbackTools = {
   "pdf-converter": "사진·이미지 PDF 변환",
   "labor-contract": "근로계약서 자동작성",
   "card-installment": "카드 할부 계산기",
-  "shopping-budget": "구매 예산 계산기"
+  "shopping-budget": "구매 예산 계산기",
+  "first-paycheck-calendar": "이직 첫 월급 현금 달력"
 };
 
 (() => {

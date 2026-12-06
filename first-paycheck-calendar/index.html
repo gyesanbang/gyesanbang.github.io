@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#000000">
+<title>이직 첫 월급 현금 달력 - 월급 공백과 생활비 부족일 계산 | 계산방</title><meta name="description" content="첫 월급날과 카드값·월세 날짜를 넣어 날짜별 잔액, 최초 부족일, 필요한 추가 현금을 확인하세요. 이직·퇴사 후 생활비를 계획하는 무료 도구입니다.">
+<link rel="canonical" href="https://gyesanbang.com/first-paycheck-calendar/">
+<meta property="og:type" content="website"><meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="계산방"><meta property="og:title" content="이직 첫 월급 현금 달력 - 월급 공백과 생활비 부족일 계산 | 계산방"><meta property="og:description" content="첫 월급날과 카드값·월세 날짜를 넣어 날짜별 잔액, 최초 부족일, 필요한 추가 현금을 확인하세요. 이직·퇴사 후 생활비를 계획하는 무료 도구입니다."><meta property="og:url" content="https://gyesanbang.com/first-paycheck-calendar/"><meta property="og:image" content="https://gyesanbang.com/icon-512.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../style.css?v=20261205-receipt"><link rel="stylesheet" href="../shopping-tools.css"><link rel="stylesheet" href="calendar.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"계산방","item":"https://gyesanbang.com/"},{"@type":"ListItem","position":2,"name":"이직 첫 월급 현금 달력","item":"https://gyesanbang.com/first-paycheck-calendar/"}]},{"@type":"WebApplication","name":"이직 첫 월급 현금 달력","url":"https://gyesanbang.com/first-paycheck-calendar/","description":"첫 월급날과 카드값·월세 날짜를 넣어 날짜별 잔액, 최초 부족일, 필요한 추가 현금을 확인하세요. 이직·퇴사 후 생활비를 계획하는 무료 도구입니다.","inLanguage":"ko-KR","applicationCategory":"FinanceApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}]}</script>
+<script defer src="../app.js?v=20261206-payday"></script><script defer src="calculator.js"></script></head>
+<body class="noads" data-page="cashgap"><header><a aria-label="계산방 홈" class="topc" href="../"><span aria-hidden="true" class="rowm r1">2,847,310  18,420,000  632,649  D-39  3.5%  1,350,000  36세  2,847,310  18,420,000  632,649  D-39  3.5%  1,350,000  36세  </span><span aria-hidden="true" class="rowm r2">632,649  D-39  36세  2,847,310  18,420,000  3.5%  1,350,000  632,649  D-39  36세  2,847,310  18,420,000  3.5%  1,350,000  </span><span aria-hidden="true" class="rowm r3">18,420,000  3.5%  2,847,310  632,649  D-39  36세  1,350,000  18,420,000  3.5%  2,847,310  632,649  D-39  36세  1,350,000  </span><span class="box"><span class="tt">계산방</span><span class="sub">생활 속 숫자를 쉽고 정확하게</span><span class="tc">무료 계산기 <b id="cnt">29</b>개</span></span></a><div class="wrap bar"><nav aria-label="주요 메뉴" id="topnav"><a href="../wage-calculator/#wage-start">급여 검산</a><a href="../loan-repayment/#loan-start">대출·할부</a><a href="../#tools">전체 도구</a></nav></div></header>
+<div class="shell site-shell"><main class="wrap">
+<section class="shopping-calc cash-calc" id="cashgap" aria-labelledby="cash-title">
+  <p class="crumb"><a href="../">홈</a> &gt; <a href="../#tools">전체 도구</a> &gt; 이직 첫 월급 현금 달력</p>
+  <div class="cash-intro"><p class="cash-kicker">이직 · 생활비 계획</p><h1 id="cash-title">이직 첫 월급 현금 달력</h1>
+  <p>월말에 돈이 남아도 카드값이 먼저 빠지면 통장이 빌 수 있어요. 첫 월급날까지, <strong>돈이 처음 부족해지는 날과 준비해야 할 금액</strong>을 확인해 보세요.</p></div>
+  <form id="cash-form" method="dialog" autocomplete="off">
+    <fieldset class="cash-fields"><legend>1. 어느 날부터 볼까요?</legend>
+      <div class="cash-grid">
+        <label>계산 시작일 <input type="date" id="cash-start" required></label>
+        <label>새 회사 첫 월급날 <input type="date" id="cash-end" required></label>
+        <label>시작일에 바로 쓸 수 있는 돈 <input type="text" id="cash-opening" inputmode="numeric" maxlength="17" placeholder="예: 700,000원" required aria-describedby="cash-tips"></label>
+        <label>첫 월급 입금 예상액 (선택) <input type="text" id="cash-salary" inputmode="numeric" maxlength="17" placeholder="모르면 비워 두세요" aria-describedby="cash-tips"></label>
+      </div>
+      <p id="cash-tips">시작 잔액은 그날 첫 입출금 직전 기준이에요. 첫 월급날은 회사에 확인한 실제 입금일을 넣고, 금액이 확정되지 않았다면 비워 두고 아래 ‘미확정 입금’으로 비교하세요.</p>
+    </fieldset>
+    <fieldset class="cash-fields"><legend>2. 기간 중 들어오고 나갈 돈</legend>
+      <p>카드값·월세·생활비는 실제로 나갈 날짜에 넣으세요. 퇴직금처럼 입금일이나 금액이 확실하지 않은 돈은 ‘미확정 입금’으로 넣으면 기본 결과에 넣지 않아요. 첫 월급을 위에 적었다면 여기서 또 넣지 마세요.</p>
+      <div id="cash-events"></div>
+      <div class="cash-addline"><button type="button" class="gray" id="cash-add" disabled>+ 입출금 추가</button><small id="cash-row-count"></small></div>
+      <label class="cash-order">같은 날 입금과 지출이 있다면
+        <select id="cash-order"><option value="out-first">지출 먼저 (입금 시간을 모를 때)</option><option value="in-first">입금 먼저 (먼저 들어오는 게 확실할 때)</option></select>
+      </label>
+    </fieldset>
+    <div class="btns"><button type="submit" disabled>부족일 계산하기</button><button id="cash-example" type="button" class="gray" disabled>예시로 체험</button><button id="cash-reset" type="button" class="gray" disabled>비우기</button></div>
+    <p id="cash-example-state" role="status" class="note"></p><p id="cash-error" role="alert" class="warn"></p>
+  </form>
+  <template id="cash-event-template"><fieldset class="cash-event"><legend>입출금</legend><div class="cash-event-grid">
+    <label>날짜 <input type="date" data-day></label>
+    <label>종류 <select data-kind><option value="out">지출</option><option value="in">확정 입금</option><option value="maybe">미확정 입금</option></select></label>
+    <label>금액 (원) <input data-amount type="text" inputmode="numeric" maxlength="17"></label>
+    <label>메모 (선택) <input data-label type="text" maxlength="40" placeholder="예: 카드값"></label>
+  </div><button type="button" class="gray cash-remove" data-remove>삭제</button></fieldset></template>
+  <noscript><p>계산하려면 자바스크립트를 켜 주세요. 아래 계산 예시는 그대로 읽을 수 있어요.</p></noscript>
+  <section class="result cash-receipt" id="cash-results" hidden aria-label="계산 결과">
+    <p class="cash-kicker">3. 현금 흐름 확인</p><h2 id="cash-needed" tabindex="-1"></h2>
+    <p class="receipt-context" id="cash-first"></p><p id="cash-end-balance"></p><p id="cash-assumption" class="note"></p>
+    <p id="cash-alt" class="cash-alt" hidden></p>
+    <h3 class="receipt-detail-title">이 금액이 나온 이유</h3>
+    <div class="shopping-table" tabindex="0" role="region" aria-label="날짜별 잔액표, 가로 스크롤 가능">
+    <table><caption>확정 입금 기준. 입출금이 없는 날에는 잔액이 같아요.</caption><thead><tr><th scope="col">날짜</th><th scope="col">메모</th><th scope="col">입금</th><th scope="col">지출</th><th scope="col">마감 잔액</th><th scope="col">하루 중 최저</th></tr></thead><tbody id="cash-rows"></tbody></table>
+    </div>
+  </section>
+  <section class="cash-guide" aria-labelledby="cash-guide-title">
+    <h2 id="cash-guide-title">첫 월급날에 돈이 남는데, 왜 준비금이 필요할까요?</h2>
+    <p>시작 잔액이 70만 원이고 초반 카드값 45만 원, 중간 월세 60만 원이 먼저 빠지면 월세 날 잔액이 <strong>−35만 원</strong>이에요. 뒤에 첫 월급 200만 원이 들어오면 마지막 잔액은 165만 원이지만, 월세 날의 35만 원 부족은 사라지지 않아요.</p>
+    <p><strong>필요한 시작 잔액 추가분 = 기간 중 최저 잔액이 0원 밑으로 내려간 금액.</strong> 같은 날 들어올 돈과 나갈 돈도 입력한 순서로 비교해요. 카드 결제일에 청구액을 넣었다면 카드로 산 개별 지출을 또 입력하지 마세요.</p>
+    <details><summary>첫 월급을 정확히 얼마 받을지 모르겠어요</summary><p>첫 급여 지급일과 급여 산정 기간을 회사에 확인해 보세요. 확인 전에는 첫 월급 금액을 비워 두어도 그 전까지 버틸 수 있는지 비교할 수 있어요. 이 도구는 세금·퇴직금·실업급여의 지급을 자동으로 추정하지 않아요.</p></details>
+    <details><summary>정산금이나 생활비가 예정보다 달라지면요?</summary><p>아직 확정되지 않은 입금은 기본 계산에서 제외하고, 생활비는 예상 지출로 포함해 보세요. 실제 날짜나 금액이 바뀌면 다시 계산하세요. 입력하지 않은 자동이체·비상지출과 거래 순서는 확인할 수 없어요.</p></details>
+    <p class="note">입력값은 브라우저에서 계산에만 사용해요. 이 도구는 금액·날짜·메모를 서버로 전송하거나 저장하지 않아요. 새로고침하면 입력값이 사라져요.</p>
+    <h2>함께 쓰는 계산기</h2><div class="flow-related"><a href="../prorated-pay/">첫 달 급여 일할 계산</a><a href="../card-installment/">카드 할부 수수료</a><a href="../shopping-budget/">구매 예산</a></div>
+  </section>
+</section></main></div>
+<footer><div class="wrap"><p class="footer-note footer-links"><a class="tool-feedback-link" href="../contact/?tool=first-paycheck-calendar#feedback">이 도구 의견 보내기</a></p><nav class="footer-links" aria-label="사이트 하단">
+<a href="../about/">운영자 소개</a>
+<a href="../privacy/">개인정보처리방침</a>
+<a href="../terms/">이용약관</a>
+<a href="../contact/">문의하기</a>
+<a href="https://onmoari.blogspot.com/">온모아리 블로그</a>
+<a href="../#tools">전체 도구</a>
+</nav><p class="footer-note">계산은 참고용이에요. 실제 임금·금융 비용 등은 계약과 적용 기준을 확인해 주세요.</p></div></footer></body></html>
