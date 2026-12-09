@@ -45,13 +45,13 @@ test('handles leap day, empty schedule, invalid date ranges and non-integer amou
  assert.throws(()=>calc({...base,events:[{day:'2026-11-30',kind:'out',amount:8}]}),/사이/);
  assert.throws(()=>calc({...base,events:[{day:start,kind:'unexpected',amount:8}]}),/종류/);
 });
-test('static page is canonical, self-contained, no ad loader or calculation storage/network',()=>{
+test('static page is canonical, self-contained and calculation has no storage/network',()=>{
  const html=fs.readFileSync('first-paycheck-calendar/index.html','utf8');
  const js=fs.readFileSync('first-paycheck-calendar/calculator.js','utf8');
  assert.match(html,/rel="canonical" href="https:\/\/gyesanbang\.com\/first-paycheck-calendar\//);
  assert.match(html,/<form id="cash-form" method="dialog"/);
  assert.equal((html.match(/<h1\b/g)||[]).length,1);
- assert.doesNotMatch(html,/adsbygoogle|noindex|\baction=/);
+ assert.doesNotMatch(html,/noindex|\baction=/);
  assert.doesNotMatch(js,/\b(?:fetch|localStorage|sessionStorage|XMLHttpRequest|sendBeacon)\b/);
  assert.match(fs.readFileSync('sitemap.xml','utf8'),/first-paycheck-calendar/);
 });

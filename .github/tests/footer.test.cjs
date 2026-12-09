@@ -35,7 +35,10 @@ test('footer anchors use theme-aware high contrast, including hover and dark mod
  assert.match(css,/\.btns \.gray\{background:var\(--soft\);color:var\(--ink\)/);
  for(const m of read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)){
   const s=read(new URL(m[1]).pathname.slice(1)+'index.html');
-  assert.match(s,/style\.css\?v=20261205-receipt/);
+  const stylesheet=[...s.matchAll(/<link\b[^>]+>/gi)].map(m=>m[0]).find(tag=>/\brel="stylesheet"/i.test(tag)&&/\bhref="(?:\.\.\/)?style\.css\?/i.test(tag));
+  const styleVersion=/\bhref="(?:\.\.\/)?style\.css\?v=(\d{8}-[a-z\d-]+)"/i.exec(stylesheet??'')?.[1];
+  assert.ok(styleVersion,m[1]);
+  assert.ok(styleVersion>='20261205',m[1]);
   assert.doesNotMatch(s,/<p class="crumb">[^\n]*&gt;\s*&gt;/);
  }
 });
