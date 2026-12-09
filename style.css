@@ -295,3 +295,8 @@ body[data-page="home"] .tool-search-row input{min-height:44px}
  body[data-page="home"] #tool-search-form{padding:9px 11px;margin-bottom:13px}
  .site-shell .result .rows{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:10px}
 }
+
+/* Keep the manual, in-content ad independent of interactive controls. */
+.manual-content-ad{box-sizing:border-box;display:block;width:100%;max-width:880px;margin:64px auto;padding:0 12px;text-align:center}
+.manual-content-ad:has(.adsbygoogle[data-ad-status="unfilled"]){display:none}
+@media print{.manual-content-ad{display:none}}
