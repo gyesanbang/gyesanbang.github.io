@@ -4,7 +4,7 @@ const origin='https://gyesanbang.com';
 test('all publicly listed tools offer feedback without carrying their input fields',()=>{
  const s=read('feedback.js');
  const names=JSON.parse(s.match(/const feedbackTools = (\{[\s\S]+?\});/)[1]);
- const slugs=[...read('sitemap.xml').matchAll(/<loc>https:\/\/gyesanbang\.com\/([^/]+)\/<\/loc>/g)].map(m=>m[1]).filter(x=>!['about','contact','privacy','terms','updates'].includes(x));
+ const slugs=[...read('sitemap.xml').matchAll(/<loc>https:\/\/gyesanbang\.com\/([^/]+)\/<\/loc>/g)].map(m=>m[1]).filter(x=>!['about','contact','privacy','terms','updates','money'].includes(x));
  assert.deepEqual(Object.keys(names).sort(),slugs.sort());
  for(const slug of slugs){
    const page=read(slug+'/index.html');

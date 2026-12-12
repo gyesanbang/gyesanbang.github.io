@@ -290,7 +290,7 @@ body[data-page="home"] .tool-search-row input{min-height:44px}
 .site-shell .result .rows:empty{display:none}
 .site-shell .result .rows dd{font-variant-numeric:tabular-nums;min-width:0}
 @media(max-width:700px){
- body[data-page="home"] header nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+ body[data-page="home"] header nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center}
  body[data-page="home"] header nav a{padding-inline:3px;white-space:normal}
  body[data-page="home"] #tool-search-form{padding:9px 11px;margin-bottom:13px}
  .site-shell .result .rows{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:10px}
@@ -300,3 +300,9 @@ body[data-page="home"] .tool-search-row input{min-height:44px}
 .manual-content-ad{box-sizing:border-box;display:block;width:100%;max-width:880px;margin:64px auto;padding:0 12px;text-align:center}
 .manual-content-ad:has(.adsbygoogle[data-ad-status="unfilled"]){display:none}
 @media print{.manual-content-ad{display:none}}
+
+/* Four visible navigation targets, including the editorial briefing. */
+#topnav a{padding-inline:clamp(7px,2vw,20px)}
+@media(max-width:430px){#topnav{gap:2px;justify-content:center}#topnav a{padding-inline:clamp(5px,2vw,9px);font-size:clamp(12px,3.45vw,14px)}#topnav a::after{left:6px;right:6px}}
+body[data-page="home"] .topc .rowm,body[data-page="money"] .topc .rowm{display:none}
+body[data-page="home"] .topc,body[data-page="money"] .topc{height:68px}

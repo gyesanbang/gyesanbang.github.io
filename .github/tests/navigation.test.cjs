@@ -3,7 +3,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'../..',p),'utf8');
 const app=read('app.js');
 const getNav=()=>app.slice(app.indexOf('function initSiteNavigation(){'),app.indexOf("document.addEventListener('click'"));
 const urlBase='https://gyesanbang.com/';
-test('every sitemap-listed page has the same three working navigation targets and no legacy sidebar',()=>{
+test('every sitemap-listed page has the same four working navigation targets and no legacy sidebar',()=>{
  const loc=[...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1]);
  const ids=new Map(loc.map(u=>[u,new Set([...read(new URL(u).pathname.slice(1)+'index.html').matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]))]));
  for(const u of loc){
@@ -11,9 +11,9 @@ test('every sitemap-listed page has the same three working navigation targets an
   const nav=s.match(/<nav[^>]*id="topnav"[^>]*>(.*?)<\/nav>/s)?.[1];
   assert.ok(nav,u);
   const anchors=[...nav.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
-  assert.deepEqual(anchors.map(x=>x[2]),['급여 검산','대출·할부','전체 도구'],u);
-  assert.deepEqual(anchors.map(x=>new URL(x[1],u).toString()),['wage-calculator/#wage-start','loan-repayment/#loan-start','#tools'].map(p=>new URL(p,urlBase).toString()));
-  for(const [,h] of anchors){const target=new URL(h,u),id=target.hash.slice(1);target.hash='';assert.ok(ids.get(target.href).has(id),h)}
+  assert.deepEqual(anchors.map(x=>x[2]),['급여 검산','대출·할부','전체 도구','돈 브리핑'],u);
+  assert.deepEqual(anchors.map(x=>new URL(x[1],u).toString()),['wage-calculator/#wage-start','loan-repayment/#loan-start','#tools','money/'].map(p=>new URL(p,urlBase).toString()));
+  for(const [,h] of anchors){const target=new URL(h,u),id=target.hash.slice(1);target.hash='';assert.ok(ids.has(target.href),h);if(id)assert.ok(ids.get(target.href).has(id),h)}
   assert.doesNotMatch(s,/<aside|class="adcol"|promo\.js/);
   assert.match(s,/class="shell site-shell"/);
  }
@@ -21,7 +21,7 @@ test('every sitemap-listed page has the same three working navigation targets an
  const listed=[...catalog.matchAll(/<a href="([^"]+)"/g)].map(x=>new URL(x[1],urlBase).href);
  assert.equal(listed.length,31);
  assert.equal(new Set(listed).size,31);
- assert.deepEqual([...listed].sort(),loc.filter(u=>!['','privacy/','terms/','about/','contact/','updates/'].includes(u.slice(urlBase.length))).sort());
+ assert.deepEqual([...listed].sort(),loc.filter(u=>!['','privacy/','terms/','about/','contact/','updates/'].includes(u.slice(urlBase.length))&&!u.startsWith(urlBase+'money/')).sort());
 });
 test('directory hash opens the catalogue even when reached from another page, and repeat clicks re-open it',()=>{
  const events={},attrs={},actions=[],loc={hash:'#tools'},heading={focus(){actions.push('focus')}};

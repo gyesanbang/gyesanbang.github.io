@@ -34,8 +34,10 @@ test('advertising component excluded on file tools and legal pages without alter
 });
 test('canonical sitemap has no unverified modification dates, without losing submitted URLs',()=>{
  const xml=file('sitemap.xml'),urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
- assert.equal(urls.length,37);
- assert.equal(new Set(urls).size,37);
+ assert.equal(urls.length,42);
+ assert.equal(new Set(urls).size,42);
+ assert.equal(urls.filter(u=>!new URL(u).pathname.startsWith('/money/')).length,37);
+ for(const p of ['','2027-01/','pay-stub/','first-payday/','installment-cost/'])assert.ok(urls.includes('https://gyesanbang.com/money/'+p));
  assert.doesNotMatch(xml,/<lastmod>/);
  assert.match(file('usd-cash-rate/index.html'),/<h1>달러[^<]*엔화[^<]*<\/h1>/);
  assert.ok(urls.includes('https://gyesanbang.com/parental-leave-pay/'));

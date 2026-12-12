@@ -7,7 +7,7 @@ test('improvements has canonical metadata, a single H1 and a newest-first record
  assert.match(s,/<h1>개선 내역<\/h1>/);
  assert.match(s,/<link href="https:\/\/gyesanbang\.com\/updates\/" rel="canonical">/);
  const dates=[...s.matchAll(/<time datetime="([^"]+)">/g)].map(x=>x[1]);
- assert.deepEqual(dates,['2026-12-06','2026-12-06','2026-12-05','2026-12-04','2026-12-03']);
+ assert.deepEqual(dates,['2026-12-12','2026-12-06','2026-12-06','2026-12-05','2026-12-04','2026-12-03']);
  assert.doesNotMatch(s,/adsbygoogle|googletagmanager|visit-analytics\.js|cloudflareinsights/i);
  assert.match(read('sitemap.xml'),new RegExp(url.replaceAll('.','\\.')));
 });
