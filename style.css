@@ -297,7 +297,12 @@ body[data-page="home"] .tool-search-row input{min-height:44px}
 }
 
 /* Keep the manual, in-content ad independent of interactive controls. */
-.manual-content-ad{box-sizing:border-box;display:block;width:100%;max-width:880px;margin:64px auto;padding:0 12px;text-align:center}
+.manual-content-ad{box-sizing:border-box;display:block;width:100%;max-width:880px;margin:0 auto;padding:0 12px;text-align:center}
+.manual-content-ad:has(.adsbygoogle[data-ad-status="filled"]){margin:64px auto}
+.ad-reading{margin-top:28px;padding:clamp(15px,3vw,24px)}
+.ad-reading h2{margin:0 0 7px;font-size:clamp(18px,4.2vw,23px);line-height:1.45}
+.ad-reading p{margin:0 0 11px}
+.ad-reading .manual-content-ad + h2{margin-top:13px}
 .manual-content-ad:has(.adsbygoogle[data-ad-status="unfilled"]){display:none}
 @media print{.manual-content-ad{display:none}}
 

@@ -1,54 +1,54 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const read=p=>fs.readFileSync(p,'utf8');
-const publisher='ca-pub-8632409507063180';
-const slotId='8338607598';
+const publisher='ca-pub-8632409507063180',slotId='8338607598';
 const eligiblePages=new Set([
-  '/wage-calculator/','/loan-repayment/','/severance-pay/',
+  '/wage-calculator/','/weekly-holiday-pay/','/average-wage/','/loan-repayment/',
+  '/severance-pay/','/first-paycheck-calendar/','/card-installment/','/insurance/','/usd-cash-rate/',
   '/money/2027-01/','/money/pay-stub/','/money/first-payday/','/money/installment-cost/'
 ]);
 const adTerms=/pagead2\.googlesyndication\.com|adsbygoogle|data-ad-slot|manual-content-ad/;
-const oneManualAd=/<div class="manual-content-ad" aria-label="광고"><ins class="adsbygoogle" style="display:block" data-ad-client="([^"]+)" data-ad-slot="([^"]+)" data-ad-format="auto" data-full-width-responsive="true"><\/ins><script>\(window\.adsbygoogle = window\.adsbygoogle \|\| \[\]\)\.push\(\{\}\);<\/script><\/div>/;
+const adPattern=/<div class="manual-content-ad" aria-label="광고" data-placement="([^"]+)">\s*<ins class="adsbygoogle" style="display:block" data-ad-client="([^"]+)" data-ad-slot="([^"]+)" data-ad-format="horizontal" data-full-width-responsive="false"><\/ins><script>\(window\.adsbygoogle = window\.adsbygoogle \|\| \[\]\)\.push\(\{\}\);<\/script><\/div>/g;
 
-test('one responsive ad after the content and controls on every eligible page, never next to directory, document tools, or other form-only experiences',()=>{
+test('eligible content pages have exactly two separated responsive placements, never in the directory or other tools',()=>{
   const pages=[...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).pathname);
   assert.equal(new Set(pages).size,pages.length);
   assert.equal(pages.filter(p=>eligiblePages.has(p)).length,eligiblePages.size);
-  let eligible=0;
   for(const page of pages){
     const html=read(page.slice(1)+'index.html');
+    const loader=html.match(/<script\b[^>]*pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>/g)??[];
     if(page==='/'){
-      // Ownership loader is retained, not a placement on the home/directory surface.
-      const loader=html.match(/<script\b[^>]*pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>/g)??[];
       assert.equal(loader.length,1);
       assert.ok(loader[0].includes('?client='+publisher+'"'));
       assert.doesNotMatch(html.replace(loader[0],''),adTerms,page);
       continue;
     }
     if(!eligiblePages.has(page)){assert.doesNotMatch(html,adTerms,page);continue;}
-    eligible++;
-    const loaders=html.match(/<script\b[^>]*pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*>/g)??[];
-    assert.equal(loaders.length,1,page+' loader count');
-    assert.ok(loaders[0].includes('?client='+publisher+'"')&&loaders[0].includes('crossorigin="anonymous"'),page+' publisher/loader');
-    assert.equal((html.match(/data-ad-slot=/g)??[]).length,1,page+' slot count');
-    assert.equal((html.match(/class="manual-content-ad"/g)??[]).length,1,page+' placement count');
-    assert.equal((html.match(/\.push\(\{\}\)/g)??[]).length,1,page+' initialization count');
-    const ad=html.match(oneManualAd);
-    assert.ok(ad,page+' responsive format and initialization');
-    assert.equal(ad[1],publisher,page+' publisher');
-    assert.equal(ad[2],slotId,page+' placement ID');
-    assert.ok(ad.index>html.lastIndexOf('<h2')&&ad.index>html.indexOf('<main'),page+' below explanatory content');
-    assert.match(html.slice(ad.index+ad[0].length),/^\s*<\/main>/,page+' last element in main');
-    assert.doesNotMatch(html.slice(ad.index,html.indexOf('</main>')),/<(?:button|form|input|select|textarea|a)\b/,page+' no adjacent controls');
-    const before=html.slice(0,ad.index);
-    assert.ok(before.lastIndexOf('<form')<=before.lastIndexOf('</form>'),page+' outside the form');
-    assert.ok(before.lastIndexOf('<details')<=before.lastIndexOf('</details>'),page+' outside expandable content');
-    assert.match(html,/style\.css\?v=20261212-editorial/,page+' responsive stylesheet version');
+    assert.equal(loader.length,1,page+' one loader');
+    assert.ok(loader[0].includes('?client='+publisher+'"')&&loader[0].includes('crossorigin="anonymous"'),page);
+    const found=[...html.matchAll(adPattern)];
+    assert.equal(found.length,2,page+' placements');
+    assert.equal((html.match(/data-ad-slot=/g)??[]).length,2,page+' slot count');
+    assert.deepEqual(found.map(a=>a[1]),['in-content','after-content'],page);
+    for(const x of found){
+      assert.equal(x[2],publisher,page);assert.equal(x[3],slotId,page);
+      assert.ok(x.index>html.indexOf('<main')&&x.index<html.indexOf('</main>'),page);
+      const before=html.slice(0,x.index);
+      for(const tag of ['form','details','template']){
+        assert.ok(before.lastIndexOf('<'+tag)<=before.lastIndexOf('</'+tag+'>'),page+' outside '+tag);
+      }
+      if(page.startsWith('/money/')&&x[1]==='in-content')assert.ok(x.index>html.indexOf('<div class="mb-prose">'),page);
+      else if(x[1]==='in-content')assert.ok(x.index>html.indexOf('<section class="panel ad-reading"'),page);
+    }
+    const middle=html.slice(found[0].index+found[0][0].length,found[1].index);
+    assert.match(middle,/<h2\b[\s\S]*?<p\b/,page+' substantive content separates ads');
+    assert.match(html.slice(found[1].index+found[1][0].length),/^\s*<\/main>/,page+' footer slot follows content');
+    assert.match(html,/style\.css\?v=20261212-editorial-ads/,page);
   }
-  assert.equal(eligible,7);
   for(const file of ['404.html','severance-pay-detail/index.html'])assert.doesNotMatch(read(file),adTerms,file);
   const css=read('style.css');
-  assert.match(css,/\.manual-content-ad\{[^}]*width:100%;max-width:880px;[^}]*margin:64px auto;[^}]*padding:0 12px/);
+  assert.match(css,/\.manual-content-ad\{[^}]*width:100%;max-width:880px;[^}]*margin:0 auto;[^}]*padding:0 12px/);
+  assert.match(css,/\.manual-content-ad:has\(\.adsbygoogle\[data-ad-status="filled"\]\)\{margin:64px auto\}/);
   assert.match(css,/\.manual-content-ad:has\(\.adsbygoogle\[data-ad-status="unfilled"\]\)\{display:none\}/);
   assert.match(css,/@media print\{\.manual-content-ad\{display:none\}\}/);
   assert.match(read('ads.txt'),/^google\.com, pub-8632409507063180, DIRECT, f08c47fec0942fa0\s*$/);

@@ -42,7 +42,16 @@ function calculateCashCalendar({opening,start,end,salary,order,events}={}){
  const confirmed=evaluate(false);
  return {confirmed,withExpected:items.some(e=>e.kind==='maybe')?evaluate(true):null,days:(b-a)/dayMS+1};
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={calculateCashCalendar,dateStamp};
+// Fixed public example shared by the guide and the calculator. URL input selects it only by ID.
+function guideExample(key){
+ if(key!=='jan-2027')return null;
+ return {opening:'250,000',start:'2027-01-01',end:'2027-01-25',salary:'2,100,000',order:'out-first',events:[
+  {day:'2027-01-05',kind:'out',amount:'450,000',label:'월세'},
+  {day:'2027-01-12',kind:'out',amount:'320,000',label:'카드값'},
+  {day:'2027-01-20',kind:'out',amount:'150,000',label:'생활비'}
+ ]};
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={calculateCashCalendar,dateStamp,guideExample};
 if(typeof document==='undefined')return;
 const el=id=>document.getElementById(id),form=el('cash-form');
 if(!form)return;
@@ -84,7 +93,15 @@ function setExample(){
  el('cash-example-state').textContent='예시를 넣었어요. 내 날짜와 금액으로 바꿔 계산해 보세요.';
  run();
 }
-function run(){
+function loadGuideExample(config){
+ setBlank();
+ for(const field of ['start','end','opening','salary','order'])el('cash-'+field).value=config[field];
+ rows.replaceChildren();config.events.forEach(event=>createRow(event));
+ example=true;
+ el('cash-example-state').textContent='브리핑의 가상 예시를 넣었어요. 실제로 쓸 때는 날짜와 금액을 바꾸거나 비우기를 눌러 주세요.';
+ run(false);
+}
+function run(focus=true){
  try{
   const events=Array.from(rows.children).map(r=>({day:r.querySelector('[data-day]').value,kind:r.querySelector('[data-kind]').value,amount:r.querySelector('[data-amount]').value,label:r.querySelector('[data-label]').value})).filter(e=>e.day||e.amount.trim()||e.label.trim());
   const order=el('cash-order').value;
@@ -102,7 +119,7 @@ function run(){
     const td=document.createElement(i===0?'th':'td');if(i===0)td.scope='row';td.textContent=v;tr.append(td);
    }return tr;
   }));
-  error.textContent='';results.hidden=false;el('cash-needed').focus();
+  error.textContent='';results.hidden=false;if(focus)el('cash-needed').focus();
  }catch(e){results.hidden=true;error.textContent=e.message;}
 }
 form.addEventListener('submit',e=>{e.preventDefault();run();});
@@ -110,6 +127,7 @@ form.addEventListener('input',invalidate);form.addEventListener('change',invalid
 add.addEventListener('click',()=>{createRow({},true);invalidate();});
 el('cash-reset').addEventListener('click',()=>{setBlank();el('cash-opening').focus();});
 el('cash-example').addEventListener('click',setExample);
-setBlank();
+const exampleFromGuide=guideExample(new URLSearchParams(location.search).get('example'));
+if(exampleFromGuide)loadGuideExample(exampleFromGuide);else setBlank();
 form.querySelectorAll('button').forEach(x=>{if(x.id!=='cash-add')x.disabled=false;});
 })();

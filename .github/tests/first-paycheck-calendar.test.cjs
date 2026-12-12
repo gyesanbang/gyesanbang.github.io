@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const fs=require('node:fs');
-const {calculateCashCalendar:calc,dateStamp}=require('../../first-paycheck-calendar/calculator.js');
+const {calculateCashCalendar:calc,dateStamp,guideExample}=require('../../first-paycheck-calendar/calculator.js');
 const start='2026-12-01',end='2026-12-24';
 const base={opening:'700,000',start,end,salary:'2,000,000',order:'out-first',events:[
  {day:'2026-12-05',kind:'out',amount:'450000',label:'카드값'},
@@ -54,4 +54,15 @@ test('static page is canonical, self-contained and calculation has no storage/ne
  assert.doesNotMatch(html,/noindex|\baction=/);
  assert.doesNotMatch(js,/\b(?:fetch|localStorage|sessionStorage|XMLHttpRequest|sendBeacon)\b/);
  assert.match(fs.readFileSync('sitemap.xml','utf8'),/first-paycheck-calendar/);
+});
+
+test('the guide loads only a named example with a first short date and the quoted shortage',()=>{
+ assert.equal(guideExample('personal-opening-900000'),null);
+ const g=guideExample('jan-2027'),r=calc(g);
+ assert.equal(r.confirmed.firstShort,'2027-01-05');
+ assert.equal(r.confirmed.floorDay,'2027-01-20');
+ assert.equal(r.confirmed.needed,670000);
+ assert.equal(r.confirmed.endBalance,1430000);
+ assert.equal(guideExample('jan-2027').events.length,3);
+ assert.match(fs.readFileSync('money/first-payday/index.html','utf8'),/href="\/first-paycheck-calendar\/\?example=jan-2027"/);
 });
