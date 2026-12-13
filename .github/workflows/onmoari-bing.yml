@@ -1,12 +1,8 @@
 # Recheck after Blogger permalink cleanup (2026-12-03)
 name: Onmoari Bing submission
+# Archived Blogger site. Keep the definition and run history; no further submissions.
 on:
-  schedule:
-    - cron: '23 */6 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/onmoari-bing.yml']
 permissions:
   contents: read
   actions: read
@@ -15,6 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   submit:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - name: Restore submission history
