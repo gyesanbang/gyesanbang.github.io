@@ -20,7 +20,7 @@ jobs:
           import os,json,re,urllib.request,urllib.parse,datetime
           key=os.environ['BING_API_KEY']
           failed=False
-          for site in ['https://gyesanbang.com/','https://onmoari.blogspot.com/']:
+          for site in ['https://gyesanbang.com/']:
               try:
                   endpoint='https://ssl.bing.com/webmaster/api.svc/json/GetCrawlStats?'+urllib.parse.urlencode({'siteUrl':site,'apikey':key})
                   with urllib.request.urlopen(endpoint,timeout=40) as r: rows=json.load(r)['d']
