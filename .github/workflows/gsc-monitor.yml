@@ -35,7 +35,7 @@ jobs:
           sites={s['siteUrl']:s['permissionLevel'] for s in api.sites().list().execute().get('siteEntry',[])}
           report=[]
           failed=False
-          for base in ['https://gyesanbang.com/','https://onmoari.blogspot.com/']:
+          for base in ['https://gyesanbang.com/']:
               try:
                   domain='sc-domain:'+base.split('/')[2]
                   site=next((s for s in [domain,base] if s in sites and sites[s]!='siteUnverifiedUser'),None)
