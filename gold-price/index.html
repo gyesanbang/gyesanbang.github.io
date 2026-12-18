@@ -33,12 +33,17 @@
 <section id="krx-gold" aria-labelledby="krx-gold-heading">
 <h2 id="krx-gold-heading">국내 금 시세로 한 돈 계산</h2>
 <p><a href="https://data.krx.co.kr/contents/MDC/MAIN/main.jspx">한국거래소 금 시세 확인</a>에서 <strong>일반상품 → 금 → 전종목 시세</strong>를 열고, 조회일과 원하는 종목의 1g당 종가를 확인하세요.</p>
+<div id="krx-close" class="sb" hidden>
+<p id="krx-close-value" aria-live="polite"></p>
+<div class="btns"><button id="krx-close-use" type="button">이 종가로 한 돈 계산</button></div>
+<p class="note">출처: <a href="https://www.data.go.kr/data/15094805/openapi.do">금융위원회·한국거래소 금 시세</a> (저작자표시·동일조건변경허락). 다음 영업일에 제공되는 종가예요.</p>
+</div>
 <form id="krx-gold-form">
 <div class="form"><div class="fr"><label for="krx-gram-price">KRX 금 1g 가격</label><div><input id="krx-gram-price" name="gram-price" type="number" inputmode="numeric" min="1" max="999999999" step="1" placeholder="확인한 1g 가격" required/><span class="u">원</span></div></div></div>
 <div class="btns"><button type="submit">한 돈 가격 계산</button></div>
 <output id="krx-don-result" class="note" for="krx-gram-price" aria-live="polite"></output>
 </form>
-<p class="note">입력한 가격에 3.75g을 곱한 참고값이에요. 실시간 시세나 금은방의 매입·판매가가 아니며 부가세와 수수료는 포함하지 않아요. 현재 시세는 자동으로 불러오지 않아요.</p>
+<p class="note">입력한 가격에 3.75g을 곱한 참고값이에요. 실시간 시세나 금은방의 매입·판매가가 아니며 부가세와 수수료는 포함하지 않아요.</p>
 </section>
 <h2>국제 금 시세로 환산</h2>
 <p class="lead" data-input-guide><strong>실시간 국내 금값이나 매장 견적이 아니에요.</strong> 처음 보이는 시세·환율·가감율은 계산법을 보여주기 위한 예시예요.</p>
@@ -67,6 +72,29 @@
   const price = document.getElementById('krx-gram-price');
   const result = document.getElementById('krx-don-result');
   price.addEventListener('input', () => { result.textContent = ''; });
+  const close = document.getElementById('krx-close');
+  const closeValue = document.getElementById('krx-close-value');
+  const closeUse = document.getElementById('krx-close-use');
+  fetch('./krx-close.json', { credentials: 'omit', signal: AbortSignal.timeout?.(4000) })
+    .then(response => response.ok ? response.json() : null)
+    .then(quote => {
+      if (!quote || quote.version !== 1 || quote.instrument !== 'KRX_GOLD_9999_1KG' ||
+          !Number.isSafeInteger(quote.krwPerGram) || quote.krwPerGram < 1 || quote.krwPerGram > 9999999 ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(quote.tradeDate)) return;
+      const ms = Date.parse(quote.tradeDate);
+      const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul'}).format(new Date());
+      if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0,10) !== quote.tradeDate ||
+          quote.tradeDate > today || Date.parse(today) - ms > 14 * 86400000) return;
+      closeValue.textContent = 'KRX 금 99.99% (1kg 종목) · ' + quote.tradeDate +
+        ' 종가: 1g당 ' + new Intl.NumberFormat('ko-KR').format(quote.krwPerGram) + '원';
+      closeUse.addEventListener('click', () => {
+        price.value = String(quote.krwPerGram);
+        form.requestSubmit();
+        price.focus();
+      });
+      close.hidden = false;
+    }).catch(() => {}); // Manual calculation remains available without the quote.
+
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const value = price.valueAsNumber;
