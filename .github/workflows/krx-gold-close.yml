@@ -1,0 +1,47 @@
+name: Refresh KRX gold close
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/krx-gold-close.yml']
+  schedule:
+    - cron: '23 4 * * 1-5'
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: krx-gold-close
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch and validate daily close
+        env:
+          DATA_GO_KR_GOLD_SERVICE_KEY: ${{ secrets.DATA_GO_KR_GOLD_SERVICE_KEY }}
+        run: node .github/scripts/update-krx-gold.mjs
+      - name: Publish verified file and request existing Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! -f gold-price/krx-close.json ]] || [[ -z "$(git status --porcelain -- gold-price/krx-close.json)" ]]; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- gold-price/krx-close.json
+          git commit -m "Refresh dated KRX gold close"
+          git push origin HEAD:main
+          gh api --method POST "repos/${{ github.repository }}/pages/builds" --silent
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 10 "https://gyesanbang.com/gold-price/krx-close.json?verify=$(date +%s)" -o /tmp/live-krx-close && cmp -s gold-price/krx-close.json /tmp/live-krx-close; then
+              echo "Public dated quote verified"
+              exit 0
+            fi
+            sleep 12
+          done
+          echo "Public dated quote not verified yet"
+          exit 1
