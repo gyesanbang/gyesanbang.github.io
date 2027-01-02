@@ -13,7 +13,7 @@ test('shared engagement loaded only from common site script, articles and calcul
  assert.match(script,/canonicalOrigin='https:\/\/gyesanbang.com'/);
  assert.match(script,/apiOrigin='https:\/\/gyesanbang-engagement.openmount4.chatgpt.site'/);
  const articles=fs.readdirSync('money',{withFileTypes:true}).filter(x=>x.isDirectory()).map(x=>read('money/'+x.name+'/index.html'));
- assert.equal(articles.length,12);
+ assert.equal(articles.length,13);
  for(const html of articles){assert.match(html,/class="more"/);assert.match(html,/v2-common\.js/);assert.match(html,/v2-common\.css/)}
  const calculators=fs.readdirSync('.',{withFileTypes:true}).filter(x=>x.isDirectory()&&fs.existsSync(x.name+'/index.html')).map(x=>read(x.name+'/index.html')).filter(x=>x.includes('gsb-share-row'));
  assert.equal(calculators.length,19);
