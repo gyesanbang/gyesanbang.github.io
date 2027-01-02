@@ -47,7 +47,7 @@ test('footer uses the new shared accessible palette, focus and touch controls on
  for(const u of urls()){
   const s=file(u);
   for(const href of ['/assets/gsb.css','/assets/v2-common.css']){
-   const stylesheet=[...s.matchAll(/<link\b[^>]+>/gi)].map(m=>m[0]).find(tag=>/\brel="stylesheet"/i.test(tag)&&tag.includes('href="'+href+'"'));
+   const stylesheet=[...s.matchAll(/<link\b[^>]+>/gi)].map(m=>m[0]).find(tag=>/\brel="stylesheet"/i.test(tag)&&(tag.includes('href="'+href+'"')||tag.includes('href="'+href+'?v=20270102e1"')));
    assert.ok(stylesheet,u+' '+href);
    assert.ok(read(href.slice(1)).length>0);
   }
