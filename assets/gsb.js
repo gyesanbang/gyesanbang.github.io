@@ -44,9 +44,10 @@
     return { pension, health, care, employment, total: pension + health + care + employment };
   }
 
-  // 프리랜서 3.3%: 소득세 3% + 지방소득세(소득세의 10%)
-  function freelancer(amount) {
-    const tax = cut10(amount * 0.03), local = cut10(tax * 0.1);
+  // 2027년 지급 일반 인적용역: 2%, 예외 또는 이전 지급: 3%; 지방소득세는 소득세의 10%
+  function freelancer(amount, kind = 'general') {
+    const rate = kind === 'general' ? 0.02 : 0.03;
+    const tax = cut10(amount * rate), local = cut10(tax * 0.1);
     return { tax, local, net: amount - tax - local };
   }
 

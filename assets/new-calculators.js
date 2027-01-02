@@ -20,9 +20,11 @@
   const error=message=>{show('total','입력을 확인해 주세요');show('note',message);box.querySelectorAll('dd').forEach(e=>e.textContent='—')};
   function calc(){
     if(kind==='freelancer-tax'){
+      const incomeKind=val('income-kind')||'general', general=incomeKind==='general';
+      show('tax-label',general?'소득세 2%':'소득세 3%');show('local-label',general?'지방소득세 0.2%':'지방소득세 0.3%');
       const n=num('amount');
       if(!Number.isSafeInteger(n)||n<0||!val('amount'))return error('세전 보수를 원 단위로 넣어 주세요.');
-      const a=G.calc.freelancer(n);show('total',won(a.net));show('tax',won(a.tax));show('local',won(a.local));show('note','인적용역 사업소득 3.3%를 가정한 원천징수 결과예요.');
+      const a=G.calc.freelancer(n,incomeKind);show('total',won(a.net));show('tax',won(a.tax));show('local',won(a.local));show('note','인적용역 사업소득 '+(general?'2.2%':'3.3%')+'를 가정한 원천징수 결과예요.');
     }else if(kind==='rent-conversion'){
       const p=num('deposit'),r=num('rate');
       if(!Number.isSafeInteger(p)||p<0||!val('deposit')||!Number.isFinite(r)||r<0||r>100||!val('rate'))return error('보증금 차액과 0~100% 전환율을 넣어 주세요.');

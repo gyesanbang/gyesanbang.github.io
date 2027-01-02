@@ -16,10 +16,16 @@ test('Net-salary displayed comparison equals actual calculator 8 rows',()=>{
  }
  assert.equal(c.GSB_NET_SALARY(40e6).net,2923983);
 });
-test('rent example 5.25 with 10m, freelancer 3.3%',()=>{
+test('rent example 5.25 with 10m, freelancer 2.2% or 3.3%',()=>{
  const c=gsb(),page=read('rent-conversion/index.html');
  assert.ok(page.includes('value="5.25"'));assert.ok(page.includes('43,750원'));assert.equal(c.GSB.calc.rentChange(1e7,5.25),43750);
- assert.equal(c.GSB.calc.freelancer(1e6).net,967000);
+ assert.equal(c.GSB.calc.freelancer(5e5).net,489000);
+ assert.equal(c.GSB.calc.freelancer(1e6).net,978000);
+ assert.equal(c.GSB.calc.freelancer(3e6).net,2934000);
+ assert.equal(c.GSB.calc.freelancer(1e6,'exception').net,967000);
+ assert.equal(c.GSB.calc.freelancer(1e6,'prior').net,967000);
+ assert.equal(c.GSB.calc.freelancer(12345).tax,240);
+ assert.equal(c.GSB.calc.freelancer(12345).local,20);
 });
 test('insurance periods and exact long-term ratio, UI official historical values retained',()=>{
  const c=ctx();c.f=f;

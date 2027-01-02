@@ -5,7 +5,7 @@ const feedbackTools = {
   "insurance": "4대보험",
   "overtime-pay": "초과근무·통상임금",
   "annual-leave-days": "연차 일수·미사용수당",
-  "freelancer-tax": "프리랜서 3.3%",
+  "freelancer-tax": "프리랜서 원천징수",
   "labor-contract": "근로계약서",
   "severance-pay": "퇴직금",
   "severance-tax": "퇴직소득세",

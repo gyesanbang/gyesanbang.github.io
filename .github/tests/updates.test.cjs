@@ -7,8 +7,8 @@ test('improvements has canonical metadata, one H1 and a dated newest-first recor
  assert.match(s,/<h1>개선 내역<\/h1>/);
  assert.match(s,/<link\b(?=[^>]*href="https:\/\/gyesanbang\.com\/updates\/")(?=[^>]*rel="canonical")[^>]*>/);
  const dates=[...s.matchAll(/<time\s+datetime="([^"]+)"/g)].map(x=>x[1]);
- assert.equal(dates.length,7);
- assert.deepEqual(dates.slice(1),['2026-12-12','2026-12-06','2026-12-06','2026-12-05','2026-12-04','2026-12-03']);
+ assert.equal(dates.length,8);
+ assert.deepEqual(dates.slice(1),['2027-01-02','2026-12-12','2026-12-06','2026-12-06','2026-12-05','2026-12-04','2026-12-03']);
  assert.deepEqual([...dates].sort().reverse(),dates);
  const map=read('sitemap.xml');
  assert.ok(map.includes('<loc>'+url+'</loc><lastmod>'+dates[0]+'</lastmod>'));
