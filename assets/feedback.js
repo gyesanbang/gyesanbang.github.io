@@ -1,6 +1,6 @@
 const feedbackTools = {
   "net-salary": "연봉 실수령액",
-  "wage-calculator": "임금·급여 검산",
+  "wage-calculator": "임금·급여 계산기",
   "weekly-holiday-pay": "주휴수당",
   "insurance": "4대보험",
   "overtime-pay": "초과근무·통상임금",

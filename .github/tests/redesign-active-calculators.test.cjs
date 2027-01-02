@@ -10,7 +10,7 @@ const f=n=>Math.round(n).toLocaleString('ko-KR')+'원';
 test('Net-salary displayed comparison equals actual calculator 8 rows',()=>{
  const c=gsb(),page=read('net-salary/index.html');
  for(let annual=30e6;annual<=100e6;annual+=10e6){
-  const v=c.GSB_NET_SALARY(annual),label=(annual/10000).toLocaleString('ko-KR')+'만 원';
+  const v=c.GSB_NET_SALARY(annual),label=annual===100e6?'1억 원':(annual/10000).toLocaleString('ko-KR')+'만 원';
   assert.ok(page.includes('<th scope="row">'+label+'</th><td>'+f(v.net)+'</td><td>'+f(v.deductions)+'</td>'));
   assert.equal(v.gross,v.net+v.deductions);
  }

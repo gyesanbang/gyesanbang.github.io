@@ -308,7 +308,7 @@ var k=+v.kind,c=cases[k]||cases[0],n=c.n,rows,big;
 if(k===1){big='첫 달 상환액 '+f(c.first);rows=[['첫 달 상환액',f(c.first)],['마지막 달 상환액',f(c.last)],['매월 원금',f(v.p/n)]]}
 else if(k===2){big='원금 상환 전 월 이자 '+f(c.regular);rows=[['원금 상환 전 월 이자',f(c.regular)],['만기일에 내는 금액 (원금+마지막 달 이자)',f(c.last)]]}
 else{big='월 상환액 '+f(c.first);rows=[['월 상환액(매월 같음)',f(c.first)]]}
-rows.push(['총 이자',f(c.interest)],['총 상환액',f(v.p+c.interest)],['상환 횟수',n+'회']);return{big:big,rows:rows,cases:cases,warn:'고정금리·매월 상환 가정입니다. 거치 기간과 수수료는 포함하지 않았어요.'}},"대출 금액, 금리, 기간으로 월 상환액과 총 이자를 계산해요. 원리금균등, 원금균등, 만기일시 세 방식을 비교해 보세요.",null,"<h3>계산 방법</h3><p>원리금균등: 월 상환액 = 원금 × 월이율 × (1+월이율)^개월 ÷ ((1+월이율)^개월 − 1)<br>원금균등: 매월 원금 = 대출금 ÷ 개월, 이자는 남은 원금에 따라 줄어요<br>만기일시: 매월 이자만 내고 만기에 원금 상환</p><h3>계산 예시</h3><p>1억 원, 연 4.5%, 20년 원리금균등 → 월 약 63만 2천 원</p>",[["상환 방식 세 가지", "원리금균등은 매월 갚는 총액이 같아서 계획 세우기가 쉽고, 원금균등은 처음 부담이 크지만 총이자는 더 적어요. 만기일시상환은 매월 이자만 내다가 만기에 원금을 한 번에 갚는 방식이라 월 부담이 가장 작지만 총이자는 가장 커요."], ["계산 결과를 볼 때 주의할 점", "금리는 변동형이면 시간이 지나며 바뀌고, 은행에 따라 우대금리와 수수료가 달라요. 중도상환수수료, 거치 기간, 대출 취급 수수료는 이 계산기에 넣지 않았어요. 실제 대출 조건은 은행 상담이나 금융기관 안내로 꼭 확인하세요."]]),
+rows.push(['총이자',f(c.interest)],['총 상환액',f(v.p+c.interest)],['상환 횟수',n+'회']);return{big:big,rows:rows,cases:cases,warn:'고정금리·매월 상환을 가정해요. 거치 기간과 수수료는 포함하지 않았어요.'}},"대출 금액, 금리, 기간으로 월 상환액과 총이자를 계산해요. 원리금균등, 원금균등, 만기일시 세 방식을 비교해 보세요.",null,"<h3>계산 방법</h3><p>원리금균등: 월 상환액 = 원금 × 월이율 × (1+월이율)^개월 ÷ ((1+월이율)^개월 − 1)<br>원금균등: 매월 원금 = 대출금 ÷ 개월, 이자는 남은 원금에 따라 줄어요<br>만기일시: 매월 이자만 내고 만기에 원금 상환</p><h3>계산 예시</h3><p>1억 원, 연 4.5%, 20년 원리금균등 → 월 약 63만 2천 원</p>",[["상환 방식 세 가지", "원리금균등은 매월 갚는 총액이 같아서 계획 세우기가 쉽고, 원금균등은 처음 부담이 크지만 총이자는 더 적어요. 만기일시상환은 매월 이자만 내다가 만기에 원금을 한 번에 갚는 방식이라 월 부담이 가장 작지만 총이자는 가장 커요."], ["계산 결과를 볼 때 주의할 점", "금리는 변동형이면 시간이 지나며 바뀌고, 은행에 따라 우대금리와 수수료가 달라요. 중도상환수수료, 거치 기간, 대출 취급 수수료는 이 계산기에 넣지 않았어요. 실제 대출 조건은 은행 상담이나 금융기관 안내로 꼭 확인하세요."]]),
 P('cardinst',3,'카드 할부 계산기'),
 P('shopbudget',3,'구매 예산 계산기'),
 P('cashgap',3,'이직 첫 월급 현금 달력'),
@@ -383,13 +383,13 @@ function loanTermView(v,cases,budget){
  function compare(k,b,a){row(k,f(b)+' → '+f(a));row(k+' 변화',moneyChange(b,a))}
  compare(c.kind===0?'월 상환액':c.kind===1?'첫 달 상환액':'만기 전 월 이자',c.monthlyBefore,c.monthlyAfter);
  if(c.kind===2)row('만기 상환액',f(c.from.last)+' → '+f(c.to.last));
- compare('총 이자',c.from.interest,c.to.interest);
+ compare('총이자',c.from.interest,c.to.interest);
  if(c.overBefore!==null)row('월 예산을 넘는 달',c.overBefore+'개월 → '+c.overAfter+'개월');
  out.appendChild(rows);
 }
 function loanCaseRows(c,kind,budget){
  var info=Number.isFinite(budget)?loanBudgetInfo(c,kind,budget):null;
- return {values:[['첫 달',f(c.first)],['마지막 달',f(c.last)],['총 이자',f(c.interest)],['예산 초과',!info?'미입력':!info.count?'없음':info.count+'개월']],
+ return {values:[['첫 달',f(c.first)],['마지막 달',f(c.last)],['총이자',f(c.interest)],['예산 초과',!info?'미입력':!info.count?'없음':info.count+'개월']],
   detail:info&&info.count?'첫 '+info.first+'회차 · 최대 '+f(info.max)+' 초과':''};
 }
 function isLoanExample(v){
