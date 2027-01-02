@@ -14,6 +14,11 @@ const ready=()=>{
   requestAnimationFrame(()=>e.scrollIntoView({block:'start'}));
  }
  window.addEventListener('hashchange',openHash);openHash();
+ // The shared article/calculator engagement component replaces only eligible controls.
+ if(document.body?.dataset&&(share||document.querySelector('main .more'))){
+  const script=document.createElement('script');script.src='/assets/engagement.js';script.defer=true;document.head.append(script);
+ }
+
 };
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready();
 })();

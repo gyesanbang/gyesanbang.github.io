@@ -27,3 +27,47 @@
 .read:has(.page-lead){padding-top:26px;padding-bottom:40px}
 .read:has(.page-lead) h2{margin-top:28px;margin-bottom:10px}
 .read:has(.page-lead) p+h2{margin-top:26px}
+
+/* Reader engagement — designed independently of article/calculator formulas. */
+.gsb-engagement{margin:28px 0 30px;padding:20px 0;border-top:1px solid #dedede;color:var(--ink,#0a0a0a);font-family:inherit;max-width:100%;min-width:0}
+.gsb-engagement.gsb-share-row{display:block;margin:18px 0;padding:14px 0 0}
+.gsb-engagement *, .eng-admin *{box-sizing:border-box}
+.gsb-engagement [hidden],.eng-admin [hidden]{display:none!important}
+.gsb-engagement .eng-intro{font-size:16px;font-weight:600;line-height:1.6;margin:0 0 14px}
+.eng-controls,.eng-tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gsb-engagement button,.eng-admin button,.gsb-engagement .eng-share-services a{font:inherit;min-height:44px;padding:8px 14px;border:1px solid #0a0a0a;border-radius:0;color:#0a0a0a;background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:normal}
+.gsb-engagement .eng-controls>button{min-width:136px}
+.gsb-engagement button[aria-pressed=true],.eng-tabs button[aria-pressed=true]{background:#0a0a0a;border-color:#0a0a0a;color:#fff}
+.gsb-engagement button[aria-pressed=true] svg{fill:#ff4848;stroke:#ff4848}
+.gsb-engagement button:disabled,.eng-admin button:disabled{opacity:.55;cursor:default}
+.gsb-engagement :is(button,a,input,textarea,[tabindex]):focus-visible,.eng-admin :is(button,a,input,textarea):focus-visible{outline:3px solid #ff4848;outline-offset:2px}
+.gsb-engagement svg{width:19px;height:19px;flex:none}
+.gsb-engagement .eng-status,.eng-admin [data-admin-status]{min-height:1.5em;line-height:1.5;color:#555;font-size:14px;margin:4px 0;overflow-wrap:anywhere}
+.gsb-engagement dialog{position:fixed;inset:0;margin:auto;max-height:90vh;max-width:calc(100vw - 24px);width:396px;overflow:auto;border:1px solid #0a0a0a;border-radius:0;background:#fff;color:#0a0a0a;padding:18px;box-shadow:0 16px 48px #0003}
+.gsb-engagement dialog::backdrop{background:#0008}
+.eng-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.gsb-engagement .eng-dialog-head h2{font-size:19px;margin:0}
+.eng-share-services{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}
+.gsb-engagement .eng-share-services [data-eng-kakao]{background:#fee500;border-color:#d8c700;color:#171200}
+.gsb-engagement .eng-share-services [data-share-service=naver]{background:#03c75a;border-color:#03c75a;color:#07170b}
+.gsb-engagement .eng-copy-url{width:100%;font:inherit;font-size:14px;padding:8px;margin-top:4px;min-height:44px;border:1px solid #777;color:#333;background:#fff;display:block;overflow:hidden}
+.gsb-engagement dialog label{margin-top:12px}
+.eng-comments{border-top:1px solid #dedede;margin-top:12px;padding-top:16px;min-width:0}
+.gsb-engagement .eng-comments h2{margin:0 0 12px;font-size:20px}
+.gsb-engagement .eng-comments ul,.eng-admin ul{list-style:none;margin:0;padding:0}
+.gsb-engagement .eng-comments [data-comments-list]{height:7rem;overflow:auto;scrollbar-gutter:stable;padding-right:4px}
+.gsb-engagement .eng-empty,.eng-admin .eng-empty{margin:0;color:#555;font-size:15px}
+.gsb-engagement .eng-comment,.eng-admin-card{border-bottom:1px solid #dedede;padding:12px 0;overflow-wrap:anywhere;min-width:0}
+.eng-comment-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px}
+.eng-comment-meta small,.eng-admin small{color:#555;font-size:13px}
+.eng-badge{background:#ffe4e1;padding:2px 5px;color:#991c1c!important}
+.eng-comment-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:5px 0}
+.gsb-engagement .eng-comment-body a{color:#c81e1e;text-decoration:underline;overflow-wrap:anywhere}
+.gsb-engagement .eng-replies{margin-left:12px!important;padding-left:10px!important;border-left:2px solid #dedede}
+.gsb-engagement .eng-text-button{border:none;background:transparent;padding:0 8px;text-decoration:underline}
+.gsb-engagement form,.eng-admin form{display:grid;gap:12px;margin-top:12px;min-width:0}
+.gsb-engagement label,.eng-admin label{font-size:15px;font-weight:600;display:grid;gap:4px;min-width:0}
+.gsb-engagement input:not([hidden]),.gsb-engagement textarea,.eng-admin textarea{font:inherit;min-height:44px;width:100%;min-width:0;border:1px solid #777;padding:10px;border-radius:0;background:#fff;color:#0a0a0a}
+.gsb-engagement .eng-hint{font-size:14px;color:#555;line-height:1.6;margin:0}
+.gsb-engagement button[type=submit],.eng-admin button[type=submit]{justify-self:start;background:#0a0a0a;color:white}
+@media(max-width:640px){.gsb-engagement{margin:20px 0 24px;padding-top:16px}.gsb-engagement .eng-controls>button{flex:1;min-width:0}.gsb-engagement dialog{padding:14px}.eng-share-services{gap:8px}.gsb-engagement .eng-copy-url{font-size:14px}}

@@ -101,6 +101,6 @@ test('canonical sitemap keeps the 43 approved indexable URLs and excludes each i
   if(dest.hash)assert.ok(urlHtml(dest.href).includes('id="'+dest.hash.slice(1)+'"'),to);
  }
  for(const p of ['/money/','/money/2027-01/','/money/pay-stub/','/money/first-payday/','/money/installment-cost/','/parental-leave-pay/'])assert.ok(urls.includes(origin+p),p);
- assert.match(file('robots.txt'),/^User-agent: \*\s+Allow: \/\s+Sitemap: https:\/\/gyesanbang\.com\/sitemap\.xml\s*$/);
+ assert.match(file('robots.txt').replace(/^#DaumWebMasterTool:[^\r\n]+$/gm,''),/^User-agent: \*\s+Allow: \/\s+Sitemap: https:\/\/gyesanbang\.com\/sitemap\.xml\s*$/);
  assert.match(file('404.html'),/name="robots" content="noindex, follow"/);
 });
