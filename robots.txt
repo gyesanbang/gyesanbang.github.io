@@ -1,3 +1,5 @@
 User-agent: *
 Allow: /
 Sitemap: https://gyesanbang.com/sitemap.xml
+
+#DaumWebMasterTool:717d69443e1fc16ca21a7d3f33895d2160a563be5ebf9ba3ba3b69caabb3ca54:oU0HcLmVeEZm0IsXXwQNFg==
