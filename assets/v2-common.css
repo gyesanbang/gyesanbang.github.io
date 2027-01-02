@@ -1,0 +1,29 @@
+/* Unified controls and footers. No overrides to supplied GSB design tokens. */
+[hidden]{display:none!important}
+.site-foot .foot-contact{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.site-foot .foot-contact a{min-width:0;overflow-wrap:anywhere}
+.site-foot .foot-contact button{min-height:44px}
+.read .update-list{list-style:none;padding-left:0}
+.update-meta{display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;color:var(--sub);font-size:14px}
+.read .update-meta time{white-space:nowrap}
+/* Existing calculator wrappers already have units alongside inputs: use the same field surface as the sample. */
+.calc-page .calc-form .fr>div:has(>input):has(>.u),.calc-page .calc-form .fr>div:has(>input):has(>.unit),.calc-page .calc-form .v2-number-field{
+ display:flex;align-items:center;gap:8px;min-width:0;padding:0 12px;min-height:52px;border:1px solid #767676;background:#fff;margin-top:5px
+}
+.calc-page .calc-form .fr>div:has(>input):has(>.u):focus-within,.calc-page .calc-form .v2-number-field:focus-within{outline:3px solid var(--red);outline-offset:1px}
+.calc-page .calc-form :is(.field,.fr>div:has(>.u),.fr>div:has(>.unit),.v2-number-field)>input:not([type=checkbox]):not([type=radio]):not([type=date]){border:0!important;outline:0!important;margin:0!important;padding:0!important;min-width:0;width:100%;flex:1;min-height:50px;text-align:right;font-size:19px;font-weight:600;background:transparent}
+.calc-page .calc-form :is(.field,.fr>div,.v2-number-field)>:is(.u,.unit){flex-shrink:0;white-space:nowrap}
+.calc-page .calc-form input[data-comma],.calc-page .calc-form input[type=number]{text-align:right}
+.gsb-share-row{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.gsb-share-row button{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:8px 14px;border:1px solid var(--ink);background:#fff;color:var(--ink);border-radius:0;cursor:pointer}
+.gsb-share-row .gsb-native-share{display:none}
+@media(max-width:640px){.gsb-share-row .gsb-native-share:not([hidden]){display:inline-block}}
+.gsb-share-status{font-size:14px;align-self:center;color:var(--sub)}
+@media(max-width:640px){body[data-tool="labor-contract"] .calc{flex-direction:column}body[data-tool="labor-contract"] .calc-form{order:-1}body[data-tool="labor-contract"] .calc-out{order:1}}
+
+/* Small informational pages use a normal reading paragraph, not the home hero flexbox. */
+.read .page-lead{display:block;margin:8px 0 18px;padding:0;font-size:17px;line-height:1.75}
+.read .page-lead a{display:inline}
+.read:has(.page-lead){padding-top:26px;padding-bottom:40px}
+.read:has(.page-lead) h2{margin-top:28px;margin-bottom:10px}
+.read:has(.page-lead) p+h2{margin-top:26px}

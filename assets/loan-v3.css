@@ -1,0 +1,30 @@
+/* Keep entire Korean-won amounts intact and use labeled method cards on mobile. */
+body[data-page="loan"] .loan-compare-table table{table-layout:auto}
+body[data-page="loan"] .loan-compare-table td.loan-money,
+body[data-page="loan"] .loan-money{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+body[data-page="loan"] .loan-compare-cards{display:none}
+body[data-page="loan"] .loan-compare-cards .loan-case{border:1px solid var(--line);padding:12px 14px;border-radius:0;margin:0;min-width:0}
+body[data-page="loan"] .loan-compare-cards .loan-case h3{font-size:16px;margin:0 0 8px}
+body[data-page="loan"] .loan-compare-cards .loan-case dl.rows{display:grid;grid-template-columns:minmax(68px,1fr) minmax(0,max-content);gap:0;font-size:14px;margin:0;align-items:start}
+body[data-page="loan"] .loan-compare-cards .loan-case dl.rows :is(dt,dd){margin:0;padding:8px 0;border-top:1px solid var(--line);min-width:0}
+body[data-page="loan"] .loan-compare-cards .loan-case dl.rows dd{text-align:right;font-weight:600}
+body[data-page="loan"] .loan-budget-detail{display:block;white-space:normal;overflow-wrap:normal;word-break:keep-all;font-size:13px;line-height:1.5;font-weight:400}
+body[data-page="loan"] .loan-term-panel label{display:block;font-weight:600;margin-bottom:8px}
+body[data-page="loan"] .loan-term-panel select{display:block;width:100%;max-width:300px;min-height:52px;padding:10px 12px;border:1px solid #767676;border-radius:0;background:#fff;color:var(--ink,#222);line-height:1.4;font-family:inherit;font-size:17px;font-weight:600}
+body[data-page="loan"] .loan-term-panel #loan-term-result{margin-top:16px}
+body[data-page="loan"] .loan-term-results{margin:0}
+body[data-page="loan"] .loan-term-row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+body[data-page="loan"] .loan-term-row dt{font-weight:500}
+body[data-page="loan"] .loan-term-row dd{margin:0 0 0 auto;text-align:right;font-weight:600;min-width:0;overflow-wrap:normal}
+body[data-page="loan"] .read section[aria-labelledby="repayment-example"] table{table-layout:auto}
+body[data-page="loan"] .read section[aria-labelledby="repayment-example"] td{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+@media(max-width:640px){
+ body[data-page="loan"] .loan-compare-table{display:none}
+ body[data-page="loan"] .loan-compare-cards:not([hidden]){display:grid;gap:10px}
+ body[data-page="loan"] .loan-compare-cards .loan-case dl.rows{font-size:13px}
+ body[data-page="loan"] .loan-term-panel select{max-width:none}
+ body[data-page="loan"] .loan-term-row{font-size:14px}
+}
+
+/* Separate the comparison results and the additional-term calculator. */
+body[data-page="loan"] #loan-term{margin-top:32px}

@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const fs=require('node:fs');
-const {calculateCashCalendar:calc,dateStamp,guideExample}=require('../../first-paycheck-calendar/calculator.js');
+const {calculateCashCalendar:calc,dateStamp,guideExample}=require('../../assets/cash-inline-v2.js');
 const start='2026-12-01',end='2026-12-24';
 const base={opening:'700,000',start,end,salary:'2,000,000',order:'out-first',events:[
  {day:'2026-12-05',kind:'out',amount:'450000',label:'카드값'},
@@ -45,15 +45,22 @@ test('handles leap day, empty schedule, invalid date ranges and non-integer amou
  assert.throws(()=>calc({...base,events:[{day:'2026-11-30',kind:'out',amount:8}]}),/사이/);
  assert.throws(()=>calc({...base,events:[{day:start,kind:'unexpected',amount:8}]}),/종류/);
 });
-test('static page is canonical, self-contained and calculation has no storage/network',()=>{
- const html=fs.readFileSync('first-paycheck-calendar/index.html','utf8');
- const js=fs.readFileSync('first-paycheck-calendar/calculator.js','utf8');
- assert.match(html,/rel="canonical" href="https:\/\/gyesanbang\.com\/first-paycheck-calendar\//);
+test('inline calculator is canonical, self-contained and calculation has no storage/network; old route redirects',()=>{
+ const html=fs.readFileSync('money/first-payday/index.html','utf8');
+ const js=fs.readFileSync('assets/cash-inline-v2.js','utf8');
+ const legacy=fs.readFileSync('first-paycheck-calendar/index.html','utf8');
+ assert.match(html,/rel="canonical" href="https:\/\/gyesanbang\.com\/money\/first-payday\//);
  assert.match(html,/<form id="cash-form" method="dialog"/);
  assert.equal((html.match(/<h1\b/g)||[]).length,1);
  assert.doesNotMatch(html,/noindex|\baction=/);
+ assert.match(html,/id="first-payday-calculator"/);
+ assert.match(html,/src="\/assets\/cash-inline-v2\.js"/);
  assert.doesNotMatch(js,/\b(?:fetch|localStorage|sessionStorage|XMLHttpRequest|sendBeacon)\b/);
- assert.match(fs.readFileSync('sitemap.xml','utf8'),/first-paycheck-calendar/);
+ assert.match(legacy,/content="noindex, follow"/);
+ assert.match(legacy,/content="0; url=\/money\/first-payday\/#first-payday-calculator"/);
+ const sitemap=fs.readFileSync('sitemap.xml','utf8');
+ assert.match(sitemap,/money\/first-payday\//);
+ assert.doesNotMatch(sitemap,/first-paycheck-calendar/);
 });
 
 test('the guide loads only a named example with a first short date and the quoted shortage',()=>{
@@ -64,5 +71,8 @@ test('the guide loads only a named example with a first short date and the quote
  assert.equal(r.confirmed.needed,670000);
  assert.equal(r.confirmed.endBalance,1430000);
  assert.equal(guideExample('jan-2027').events.length,3);
- assert.match(fs.readFileSync('money/first-payday/index.html','utf8'),/href="\/first-paycheck-calendar\/\?example=jan-2027"/);
+ const page=fs.readFileSync('money/first-payday/index.html','utf8');
+ assert.match(page,/id="cash-example"/);
+ assert.match(page,/추가로 필요한 시작 잔액 670,000원/);
+ assert.match(fs.readFileSync('assets/cash-inline-v2.js','utf8'),/loadGuideExample\(guideExample\('jan-2027'\)\)/);
 });

@@ -1,0 +1,82 @@
+/* Compatibility rules for migrated, established calculator controls. Colors follow gsb.css. */
+[hidden]{display:none!important}
+.calc-page{min-width:0}
+.calc-page .crumb{font-size:14px;color:var(--sub)}
+.calc-page .intro{margin:6px 0 24px}
+.calc-page .calc-form :is(input:not([type=checkbox]):not([type=radio]),select,textarea){min-width:0;max-width:100%;font:inherit;font-size:17px}
+.calc-page .calc-form :is(input:not([type=checkbox]):not([type=radio]):not([type=date]),textarea){height:auto;min-height:52px;border:1px solid #767676;border-radius:0;background:#fff;padding:10px 12px;width:100%;margin-top:5px}
+.calc-page .calc-form :is(input[type=checkbox],input[type=radio]){accent-color:var(--ink);width:20px;height:20px;vertical-align:middle;margin:0 8px 0 0}
+.calc-page .calc-form .field input{border:0;margin:0;padding:0;min-height:50px;min-width:0;background:transparent}
+.calc-page .calc-form .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.calc-page .calc-form :is(.form,form,.panel,.fr){display:flex;flex-direction:column;min-width:0;gap:14px}
+.calc-page .calc-form .fr>div{display:flex;align-items:center;gap:8px;min-width:0}
+.calc-page .calc-form .fr>div>input{min-width:0}
+.calc-page .calc-form .fr .u{white-space:nowrap}
+.calc-page .calc-form label,.calc-page .calc-form p,.calc-page .calc-form fieldset{min-width:0}
+.calc-page .calc-form .fr label{margin-bottom:-12px}
+.calc-page button,.legacy-embed button{background:#fff;color:var(--ink);font:inherit;font-size:15px;font-weight:600;border:1px solid var(--ink);padding:9px 14px;min-height:44px;border-radius:0;cursor:pointer}
+.calc-page button[aria-pressed=true]{background:var(--ink);color:#fff}
+.calc-page button:disabled{opacity:.55;cursor:not-allowed}
+.calc-page .seg,.calc-page .btns,.calc-page .share,.calc-page .tabs{display:flex;gap:8px;flex-wrap:wrap}
+.calc-page .tabs{margin:12px 0}
+.calc-page a,.read a{text-decoration:underline;text-underline-offset:3px}
+.calc-out :is(.big,#parental-total,#cash-needed,[data-result=first]){display:block;font-size:clamp(25px,4vw,42px);font-weight:700;line-height:1.3;color:var(--red-on-dark);overflow-wrap:anywhere}
+.calc-out :is(.result-badge,.receipt-context,.receipt-detail-title,.warn){font-size:15px;margin-top:12px;line-height:1.6}
+.calc-out :is(.rows,dl){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 15px;min-width:0;align-items:start;padding:12px 0;margin:14px 0 0}
+.calc-out :is(.rows,dl)>div{grid-column:1/-1}
+.calc-out dt,.calc-out dd{overflow-wrap:anywhere}
+.calc-out dd{text-align:right}
+.calc-out img{max-width:100%}
+.calc-out .scroll,.calc-out .tbl,.calc-out .table-scroll,.calc-out .cash-table-wrap,.calc-out .parental-table-wrap{overflow:auto;max-width:100%}
+.calc-out table,.read table{width:100%;border-collapse:collapse}
+.calc-out th,.calc-out td{padding:8px;border-bottom:1px solid #555;text-align:right;font-size:13px}
+.calc-out th:first-child{text-align:left}
+.calc-out :is(#cprev,.cash-guide){max-width:100%;overflow-wrap:anywhere}
+.calc-out #cprev h2,.calc-out #cprev h3{margin:12px 0;font-size:19px;color:#fff}
+.calc-page .note,.calc-page .warn{font-size:15px}
+.read .scroll,.read .table-scroll,.read .tbl,.read .cash-table-wrap{overflow-x:auto;max-width:100%}
+.read .scroll table,.read .tbl table{width:100%;border-top:2px solid var(--ink);font-size:16px}
+.read .scroll td,.read .scroll th{padding:11px 7px;text-align:left;border-bottom:1px solid var(--line)}
+.read .flow-related a{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+.read .rule-basis{margin-top:22px;padding-top:14px;border-top:1px solid var(--ink);font-size:15px}
+.read .rule-basis ul{padding-left:22px}
+.read details{border-bottom:1px solid var(--line);padding:12px 0}
+.read summary{cursor:pointer;font-weight:600}
+.read .flow-step{margin-top:26px;font-size:21px}
+.read .panel,.read .cash-guide{margin-top:14px}
+.calc-page .flow-jump{margin-top:8px}
+.read :is(.loan-case,.paycheck-results){min-width:0}
+.read .rows{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.read .rows dd{margin:0;text-align:right}
+.read .loan-case{border-top:1px solid var(--ink);padding:16px 0}
+.read .loan-compare-cards{display:none}
+.legacy-embed{display:block;width:100%;max-width:var(--wide);margin:0 auto 35px;padding:0 20px}
+.legacy-embed iframe{display:block;width:100%;height:800px;border:0}
+.legacy-embed h2{font-size:27px;line-height:1.35;margin:12px 0}
+body[data-embed] .wrap{padding-left:0;padding-right:0}
+body[data-embed] .calc-page{padding-top:5px;padding-bottom:20px}
+body[data-embed] .read{padding:10px 0 22px}
+body[data-embed] .calc{width:100%}
+.cash-event{border:1px solid var(--line);padding:12px;margin:0;min-width:0}
+.cash-event legend{font-weight:700}
+.cash-event label{margin-top:12px}
+#cash-events{display:grid;gap:12px}
+.calc-mobile-table{overflow:auto;max-width:100%}
+@media(max-width:640px){
+ .calc-page .calc-form .grid{grid-template-columns:minmax(0,1fr)}
+ .calc-out .rows,.calc-out dl{gap:8px 10px}
+ .calc-page .calc-out,.calc-page .calc-form{padding:18px}
+ .legacy-embed{padding:0 20px}
+}
+.calc-page .flow-panel{display:flex;flex-direction:column;gap:12px;padding:20px 0;min-width:0}
+.calc-page .flow-panel .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.calc-page .flow-panel label{min-width:0;font-weight:600}
+.calc-page .flow-panel input:not([type=checkbox]){display:block;width:100%;min-width:0;min-height:52px;border:1px solid #767676;background:#fff;color:var(--ink);font:inherit;padding:10px;border-radius:0}
+.calc-page .flow-panel .note{font-size:15px}
+.calc-page .flow-step{margin-top:24px}
+.calc-page .flow-related{margin-top:14px}
+.calc-page .paycheck-results{overflow-wrap:anywhere}
+.calc-page .calc-out select{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:0;font:inherit;font-size:15px;padding:8px;width:100%;max-width:100%}
+.calc-page .calc-out label{font-weight:600}
+/* The supplied .field has a single perimeter; don't draw another border inside it. */
+.calc-page .calc-form .field > input:not([type=checkbox]):not([type=radio]):not([type=date]){border:0;margin:0;padding:0;min-height:50px;background:transparent}

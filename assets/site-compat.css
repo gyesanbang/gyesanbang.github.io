@@ -1,0 +1,22 @@
+/* 기존 본문/문의 UI를 공통 디자인으로 이식하는 보조 레이아웃. 색은 gsb.css 변수만 사용. */
+.read p a,.read ol a,.read ul a,.read .panel a{text-decoration:underline;text-underline-offset:3px}
+.read .mb-call,.read .panel{border-top:1px solid var(--line);padding-top:18px;margin-top:22px}
+.read .mb-prompt{background:var(--gray);padding:14px 16px}
+.read table caption{text-align:left;font-size:14px;color:var(--sub);padding-bottom:8px}
+.read .mb-call h2{margin-top:0}
+.read .mb-button{display:inline-block;text-decoration:underline;color:var(--red-text);font-weight:600;margin:8px 0}
+.read .feedback-panel label{display:block;margin:14px 0 4px;font-weight:600}
+.read .feedback-panel select,.read .feedback-panel textarea{width:100%;min-height:44px;border:1px solid var(--sub);border-radius:0;background:white;color:var(--ink);padding:10px;font:inherit}
+.read button,.visit-setting{font:inherit;color:var(--ink);border:1px solid var(--ink);border-radius:0;background:white;padding:8px 14px;cursor:pointer;min-height:44px}
+.read .feedback-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.read .contact-address{overflow-wrap:anywhere}
+.read details{border-bottom:1px solid var(--line);padding:12px 0}
+.read details summary{cursor:pointer;font-weight:600}
+.read h3{margin-top:24px}
+.read ul,.read ol{padding-left:24px}
+.read .preview-embed{display:block;width:100%;border:0;min-height:550px}
+.visit-setting{min-height:36px;font-size:14px;padding:4px 8px}
+@media(max-width:420px){.site-head .wrap{padding-inline:14px}.menu{gap:8px;font-size:14px}.menu a{flex-shrink:0}}
+.read .legacy-embed{margin:36px 0;padding:0;border:1px solid var(--line);background:var(--pink)}
+.read .legacy-embed>h2{padding:16px 18px 0;margin:0}
+.read .legacy-embed iframe{display:block;width:100%;border:0;min-height:600px;background:white}

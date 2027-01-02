@@ -1,6 +1,7 @@
 const {test}=require('node:test'), assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=p=>fs.readFileSync(path.join(__dirname,'../..',p),'utf8');
-const s=read('app.js'),slice=s.slice(s.indexOf('var TOOL_ALIASES='),s.indexOf('function initToolSearch()'));
+// Keep regression coverage for the retained legacy search implementation.
+const s=read('assets/legacy-calculators.js'),slice=s.slice(s.indexOf('var TOOL_ALIASES='),s.indexOf('function initToolSearch()'));
 const find=vm.runInNewContext(slice+';searchTools');
 const fixture=[
  {id:'annual',name:'연차 발생일수 계산기'},{id:'leave',name:'연차미사용수당'},{id:'wage',name:'임금 계산기 (시급·월급)',title:'임금 계산·급여 검산'},
@@ -15,5 +16,26 @@ test('default Korean phrases, punctuation and attached 계산기 resolve the int
 });
 test('unsupported enquiries do not turn into irrelevant recommendations',()=>{
  for(const q of ['', '계산기','!!!','유로 환율','월세 세액공제'])assert.equal(find(q,fixture).length,0,q);
- assert.match(read('index.html'),/app\.js\?v=20261206-leave-yen/);
+
+});
+
+test('current calculator catalog lists 19 distinct live destinations, in sync with structured data',()=>{
+ const h=read('calculators/index.html');
+ const data=JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+ const list=data['@graph'].find(x=>x['@type']==='CollectionPage').mainEntity;
+ const cards=[...h.matchAll(/<a href="(\/[^"]+\/)"><b>([^<]+)<\/b><span>/g)].map(m=>({route:m[1],name:m[2]}));
+ assert.equal(list.numberOfItems,19);
+ assert.equal(cards.length,19);
+ assert.equal(new Set(cards.map(c=>c.route)).size,19);
+ for(const [i,c] of cards.entries()){
+  assert.equal(list.itemListElement[i].url,'https://gyesanbang.com'+c.route);
+  assert.equal(list.itemListElement[i].name,c.name);
+  assert.equal(list.itemListElement[i].position,i+1);
+  const dest=read(c.route.slice(1)+'index.html');
+  assert.doesNotMatch(dest,/http-equiv="refresh"|content="noindex, follow"/i);
+ }
+ for(const retired of ['usd-cash-rate','gold-price','shopping-budget','pdf-converter','image-converter']){
+  assert.ok(!cards.some(c=>c.route==='/'+retired+'/'));
+  assert.match(read(retired+'/index.html'),/url=\/calculators\//);
+ }
 });

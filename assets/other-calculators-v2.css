@@ -1,0 +1,14 @@
+/* 보조 계산 도구: 모바일 대출 비교표와 근로계약서 작성 순서 */
+body[data-page="loan"] .loan-compare-table { width:100%;max-width:100%;min-width:0;overflow-x:auto; }
+body[data-page="loan"] .loan-compare-table table {width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;font-size:15px}
+body[data-page="loan"] .loan-compare-table th,body[data-page="loan"] .loan-compare-table td {padding:10px 5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;text-align:right;vertical-align:top}
+body[data-page="loan"] .loan-compare-table th:first-child{text-align:left}
+body[data-page="loan"] .loan-budget-detail{display:block;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:640px){
+ body[data-page="contract"] #contract .calc{flex-direction:column}
+ body[data-page="contract"] #contract .calc-form{order:-1;flex:0 1 auto}
+ body[data-page="contract"] #contract .calc-out{flex:0 1 auto}
+ body[data-page="loan"] .loan-compare-table table, body[data-page="loan"] .read section[aria-labelledby="repayment-example"] table {font-size:13px;table-layout:fixed;word-break:normal}
+ body[data-page="loan"] .loan-compare-table td,body[data-page="loan"] .loan-compare-table th,body[data-page="loan"] .read section[aria-labelledby="repayment-example"] td,body[data-page="loan"] .read section[aria-labelledby="repayment-example"] th{padding:7px 3px;overflow-wrap:anywhere;word-break:normal;white-space:normal}
+}
+#contract-save-note{margin:4px 0;font-size:14px;color:var(--sub)}

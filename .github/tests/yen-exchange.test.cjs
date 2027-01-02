@@ -27,18 +27,20 @@ test('invalid quote, amount, direction, and pasted non-numbers are rejected', ()
   assert.equal(calculateYen('middle', 10000, 850), null);
 });
 
-test('existing URL and USD controls are kept and yen instructions state quote basis', () => {
+test('retired exchange route is safe, unindexed, ad-free and redirects to the live calculator catalog', () => {
   const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
-  assert.match(html, /https:\/\/gyesanbang\.com\/usd-cash-rate\/[^>]*rel="canonical"/);
-  for (const id of ['x_r', 'x_a', 'x_b', 'x_s', 'xld', 'xres']) assert.match(html, new RegExp('id="' + id + '"'));
-  assert.match(html, /100엔당 원/);
-  assert.match(html, /현찰 사실 때/);
-  assert.match(html, /현찰 파실 때/);
-  assert.match(html, /매매기준율/);
-  assert.match(html, /환율을 자동으로 불러오지 않아요/);
+  assert.match(html, /content="0; url=\/calculators\/"/);
+  assert.match(html, /rel="canonical" href="https:\/\/gyesanbang\.com\/calculators\/"/);
+  assert.match(html, /href="\/calculators\/"/);
+  assert.match(html, /name="robots" content="noindex, follow"/);
+  assert.doesNotMatch(html, /<script\b|adsbygoogle|id="yen"/i);
+  const read = p => fs.readFileSync(path.join(dir, '..', p), 'utf8');
+  assert.doesNotMatch(read('calculators/index.html'), /href="\/usd-cash-rate\//);
+  assert.doesNotMatch(read('sitemap.xml'), /https:\/\/gyesanbang\.com\/usd-cash-rate\//);
+  assert.match(read('calculators/index.html'), /<h1>계산기 전체 19개<\/h1>/);
 });
 
-test('JPY deep link, both directions, and separate cash/base rates work in the page controller', () => {
+test('Retained legacy JPY controller handles both directions, separate quotes and deep links for rollback', () => {
   const vm = require('node:vm');
   function element(value = '') {
     return {

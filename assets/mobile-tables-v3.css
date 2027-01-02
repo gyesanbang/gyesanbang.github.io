@@ -1,0 +1,158 @@
+/* Preserve the original table data, avoiding horizontal clipping on phones. */
+.v3-responsive-table { max-width: 100%; }
+.v3-nowrap { white-space: nowrap; overflow-wrap: normal; word-break: keep-all; }
+@media (max-width: 640px) {
+  .v3-table-wrap {
+    width: 100%; max-width: 100%; min-width: 0;
+    overflow: visible !important;
+  }
+  table.v3-responsive-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    table-layout: fixed;
+    font-size: 14px !important;
+  }
+  table.v3-responsive-table :is(th, td) {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal !important;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    font-size: 14px !important;
+    padding: 8px 5px;
+  }
+  table.v3-responsive-table .v3-numeric {
+    white-space: nowrap !important;
+    overflow-wrap: normal;
+    word-break: keep-all;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Two-column explanations retain normal table form. */
+  table.v3-responsive-table.v3-table-two :is(th,td):first-child { width: 43%; text-align: left; }
+  table.v3-responsive-table.v3-table-two :is(th,td):last-child { width: 57%; text-align: right; }
+  table.v3-responsive-table.v3-table-two :is(th,td):last-child:not(.v3-numeric) { text-align: left; }
+
+  /* Wider tables become one vertical comparison card per existing row.
+     Header elements remain in the accessibility tree; CSS-only labels are visual. */
+  table.v3-responsive-table.v3-table-stack {
+    display: block;
+    position: relative;
+    border-top: 2px solid currentColor;
+  }
+  table.v3-responsive-table.v3-table-stack thead {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    padding: 0; margin: -1px; border: 0;
+  }
+  table.v3-responsive-table.v3-table-stack :is(tbody,tfoot) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  table.v3-responsive-table.v3-table-stack :is(tbody,tfoot) tr {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 5px 0;
+    border-bottom: 2px solid currentColor;
+  }
+  table.v3-responsive-table.v3-table-stack :is(tbody,tfoot) :is(th,td) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    padding: 6px 5px;
+    text-align: right;
+    border: 0;
+    font-weight: 500;
+    white-space: normal !important;
+  }
+  table.v3-responsive-table.v3-table-stack :is(tbody,tfoot) :is(th,td)::before {
+    content: attr(data-v3-label) / "";
+    color: var(--sub, #555);
+    text-align: left;
+    font-weight: 600;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  table.v3-responsive-table.v3-table-stack :is(tbody,tfoot) :is(th,td).v3-numeric {
+    white-space: nowrap !important;
+    overflow-wrap: normal;
+    word-break: keep-all;
+    font-variant-numeric: tabular-nums;
+  }
+  table.v3-responsive-table.v3-table-stack .v3-value { min-width: 0; text-align: right; }
+  table.v3-responsive-table.v3-table-stack .pick td { color: var(--red-text); font-weight: 700; }
+  .calc-out table.v3-responsive-table.v3-table-stack :is(tbody,tfoot) :is(th,td)::before { color: #ddd; }
+  .calc-out table.v3-responsive-table.v3-table-stack :is(tbody,tfoot) tr { border-bottom: 1px solid #777; }
+  .cash-inline table.v3-responsive-table.v3-table-stack { min-width: 0 !important; }
+
+  /* Improve monetary-token wrapping without changing the displayed amount. */
+  .v3-responsive-table .v3-nowrap { white-space: nowrap !important; overflow-wrap: normal; word-break: keep-all; }
+}
+
+@media (max-width: 400px) {
+  a[href="/money/quit-december-january/"] .th-change {
+    gap: 8px;
+    justify-content: space-between;
+  }
+  a[href="/money/quit-december-january/"] .th {
+    padding-inline: 18px;
+  }
+  a[href="/money/quit-december-january/"] .th-change > div {
+    min-width: 0;
+    flex: 0 0 auto;
+  }
+  a[href="/money/quit-december-january/"] .th-change svg { width: 24px; flex: 0 0 24px; }
+  a[href="/money/quit-december-january/"] .th-change strong { font-size: clamp(17px, 5vw, 21px); white-space: nowrap; }
+  a[href="/money/quit-december-january/"] .th-change strong.big { font-size: clamp(21px, 6.5vw, 26px); }
+}
+
+/* 주휴수당: 본문(700px) 안에서 비교표를 읽을 수 있게 하고
+   설명은 단어 단위로 줄바꿈하며 금액 자체는 유지한다. */
+@media (min-width: 641px) {
+  body[data-tool="weekly-holiday-pay"] .read .tbl table {
+    table-layout: fixed;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  body[data-tool="weekly-holiday-pay"] .read .tbl table :is(th, td) {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    vertical-align: top;
+  }
+  body[data-tool="weekly-holiday-pay"] .read table.v3-table-two :is(th, td):first-child {
+    width: 34%;
+  }
+  body[data-tool="weekly-holiday-pay"] .read table.v3-table-stack :is(th, td):nth-child(1) {
+    width: 31%;
+  }
+  body[data-tool="weekly-holiday-pay"] .read table.v3-table-stack :is(th, td):nth-child(2) {
+    width: 25%;
+  }
+  body[data-tool="weekly-holiday-pay"] .read table.v3-table-stack :is(th, td):nth-child(3) {
+    width: 17%;
+  }
+  body[data-tool="weekly-holiday-pay"] .read table.v3-table-stack :is(th, td):nth-child(4) {
+    width: 27%;
+  }
+}
+
+@media (max-width: 640px) {
+  table.v3-responsive-table caption {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+  }
+}

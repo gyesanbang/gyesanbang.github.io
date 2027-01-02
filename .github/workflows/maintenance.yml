@@ -61,29 +61,44 @@ jobs:
           import os
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write('\n'.join(report)+'\n')
           print('Audited',len(files),'files; official minimum wage',h)
-          p=pathlib.Path('app.js')
-          original=p.read_text()
-          # Keep future confirmed rates in a single generated year map.
+          # The active calculators use assets/rates.js; app.js is legacy.
+          # Read actual JavaScript including calculated properties. Do not
+          # fabricate future pension, insurance, or other policy assumptions.
           import json
-          rates={str(y):v for y,v in verified.items() if y>=2026}
-          if rates.get('2026')!=10320 or rates.get('2027')!=10700: raise RuntimeError('Historical wage mismatch')
-          replacement="var wageYear=koreaDay.slice(0,4), statutoryWages="+json.dumps(rates,sort_keys=True,separators=(',',':'))+", statutoryWage=statutoryWages[wageYear] || statutoryWages[Object.keys(statutoryWages).sort().filter(function(y){return y<=wageYear;}).pop()];"
-          updated,n=re.subn(r"var wageYear=koreaDay\.slice\(0,4\), statutoryWage=koreaDay>='2027-01-01'\?10700:10320;|var wageYear=koreaDay\.slice\(0,4\), statutoryWages=.*?\.pop\(\)\];",lambda m:replacement,original)
-          if n!=1: raise RuntimeError('Wage config anchor mismatch')
-          p.write_text(updated)
+          active_script="const fs=require('node:fs'), vm=require('node:vm'); const context={window:{}}; vm.runInNewContext(fs.readFileSync('assets/rates.js','utf8'),context); console.log(JSON.stringify(Object.fromEntries(Object.entries(context.window.GSB_RATES).map(([year,rate])=>[year,rate.minWage]))));"
+          active=json.loads(subprocess.check_output(['node','-e',active_script],text=True))
+          expected={'2026':10320,'2027':10700}
+          if any(verified.get(int(y))!=v or active.get(y)!=v for y,v in expected.items()):
+              raise RuntimeError('Historical wage mismatch: official or active 2026/2027 rate table')
+          issues=[]
+          for year,wage in sorted(active.items()):
+              year=int(year)
+              if year>=2026 and verified.get(year)!=wage:
+                  issues.append(f'{year}: active {wage}, official {verified.get(year,"not verified")}')
+          if active.get(str(today.year))!=h:
+              issues.append(f'{today.year}: current official wage {h} is missing or mismatched')
+          # A newly confirmed rate needs a reviewed rate-table entry.
+          # Fail until it is added; never publish an incomplete policy row.
+          if today.year+1 in verified and active.get(str(today.year+1))!=verified[today.year+1]:
+              issues.append(f'{today.year+1}: confirmed wage {verified[today.year+1]} needs a reviewed rate-table entry')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('\n## Active rate table (assets/rates.js)\n')
+              f.write('\n'.join(f'- {y}: {v:,} KRW' for y,v in sorted(active.items()) if isinstance(v,(int,float)))+'\n')
+              f.write('\n'.join('- REVIEW REQUIRED: '+x for x in issues)+'\n' if issues else '- Verified: active minimum wage matches official data.\n')
+          if issues: raise RuntimeError('; '.join(issues))
           PY
       - name: Validate generated JavaScript
-        run: node --check app.js
+        run: node --check assets/rates.js
       - name: Run calculator and navigation regression tests
         run: node --test .github/tests/*.test.cjs
       - name: Publish verified rate changes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- app.js; then exit 0; fi
+          if git diff --quiet -- assets/rates.js; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app.js
+          git add assets/rates.js
           git commit -m "Refresh official annual minimum wage data"
           git push origin HEAD:main
           gh api --method POST "repos/${{ github.repository }}/pages/builds" --silent

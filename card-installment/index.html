@@ -2,56 +2,57 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>카드 할부 계산기 - 무이자·유이자 월 납부액 | 계산방</title>
+<title>카드 할부 계산기 - 월 납부액과 총 할부 수수료 | 계산방</title>
 <meta name="description" content="결제 금액과 할부 기간, 연 수수료율로 카드 할부 첫 달 청구액, 월평균, 총 수수료와 납부액을 계산해요."><link rel="canonical" href="https://gyesanbang.com/card-installment/">
-<meta property="og:type" content="website"><meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="계산방"><meta property="og:title" content="카드 할부 계산기 - 무이자·유이자 월 납부액 | 계산방"><meta property="og:description" content="결제 금액과 할부 기간, 연 수수료율로 카드 할부 첫 달 청구액, 월평균, 총 수수료와 납부액을 계산해요."><meta property="og:url" content="https://gyesanbang.com/card-installment/"><meta property="og:image" content="https://gyesanbang.com/icon-512.png">
-<link href="../favicon.svg" rel="icon" type="image/svg+xml"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
-<link href="../style.css?v=20261212-editorial-ads" rel="stylesheet"><link href="../shopping-tools.css" rel="stylesheet">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"계산방","item":"https://gyesanbang.com/"},{"@type":"ListItem","position":2,"name":"카드 할부 계산기","item":"https://gyesanbang.com/card-installment/"}]},{"@type":"WebApplication","name":"카드 할부 계산기","url":"https://gyesanbang.com/card-installment/","description":"결제 금액과 할부 기간, 연 수수료율로 카드 할부 첫 달 청구액, 월평균, 총 수수료와 납부액을 계산해요.","inLanguage":"ko-KR","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}]}</script>
-<script defer src="../app.js?v=20261205-receipt"></script><script defer src="calculator.js?v=20261205-receipt"></script><link rel="stylesheet" href="../visit-analytics.css?v=2"><script defer src="../visit-analytics.js?v=2"></script><script async="" crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8632409507063180"></script></head>
-<body class="noads" data-page="cardinst">
-<header><a aria-label="계산방 홈" class="topc" href="../"><span aria-hidden="true" class="rowm r1">2,847,310  18,420,000  632,649  D-39  3.5%  1,350,000  36세  2,847,310  18,420,000  632,649  D-39  3.5%  1,350,000  36세  </span><span aria-hidden="true" class="rowm r2">632,649  D-39  36세  2,847,310  18,420,000  3.5%  1,350,000  632,649  D-39  36세  2,847,310  18,420,000  3.5%  1,350,000  </span><span aria-hidden="true" class="rowm r3">18,420,000  3.5%  2,847,310  632,649  D-39  36세  1,350,000  18,420,000  3.5%  2,847,310  632,649  D-39  36세  1,350,000  </span><span class="box"><span class="tt">계산방</span><span class="sub">생활 속 숫자를 쉽고 정확하게</span><span class="tc">무료 계산기 <b id="cnt">29</b>개</span></span></a><div class="wrap bar"><nav aria-label="주요 메뉴" id="topnav"><a href="../wage-calculator/#wage-start">급여 검산</a><a href="../loan-repayment/#loan-start">대출·할부</a><a href="../#tools">전체 도구</a><a href="../money/">돈 브리핑</a></nav></div></header>
-
-<div class="shell site-shell"><main class="wrap"><section id="cardinst" class="shopping-calc"><p class="crumb"><a href="../">홈</a> &gt; <a href="../#tools">전체 도구</a> &gt; 카드 할부 계산기</p><h1>카드 할부 계산기</h1><div class="tabs" role="navigation" aria-label="투자·금융 계산기"><a href="../compound-interest/">복리 계산기</a><a href="../interest-rate/">금리 계산기(예·적금)</a><a href="../loan-repayment/">대출 이자·상환 계산기</a><a href="../card-installment/" class="on" aria-current="page">카드 할부 계산기</a><a href="../shopping-budget/">구매 예산 계산기</a><a href="../usd-cash-rate/">달러 환전 예상액 계산기</a><a href="../gold-price/">금 환산 계산기</a></div><p class="lead">카드로 나눠 낼 때 첫 달 청구액, 평균 월 납부액, 총 수수료와 결제액을 미리 확인해요.</p>
-<form id="installment-form" method="dialog">
-  <div class="form">
-    <div class="fr"><label for="installment-amount">카드 결제 금액 (원)</label><div><input id="installment-amount" name="amount" type="number" inputmode="numeric" min="1" max="1000000000" step="1" value="600000" required></div></div>
-    <div class="fr"><label for="installment-months">할부 기간 (개월)</label><div><input id="installment-months" name="months" type="number" inputmode="numeric" min="2" max="36" step="1" value="6" required></div></div>
-    <div class="fr"><label for="installment-mode">할부 방식</label><div><select id="installment-mode" name="mode"><option value="free">무이자 할부</option><option value="paid">유이자 할부</option></select></div></div>
-    <div class="fr"><label for="installment-rate">연 할부 수수료율 (%)</label><div><input id="installment-rate" name="rate" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="예: 12" aria-describedby="installment-rate-help" disabled><p class="note" id="installment-rate-help">유이자를 고른 경우 카드 앱에 표시된 본인 수수료율을 입력하세요.</p></div></div>
-  </div>
-  <div class="btns"><button type="submit" disabled>계산하기</button><button class="gray" type="reset">초기화</button></div>
-</form>
-<p class="warn" id="installment-error" role="alert"></p>
-<section class="result" id="installment-result" aria-live="polite" aria-label="할부 예상 결과" hidden>
-  <div class="big">첫 달 약 <span data-result="first"></span></div>
-  <p class="receipt-context" id="installment-receipt-context"></p>
+<meta property="og:type" content="website"><meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="계산방"><meta property="og:title" content="카드 할부 계산기 - 월 납부액과 총 할부 수수료 | 계산방"><meta property="og:description" content="결제 금액과 할부 기간, 연 수수료율로 카드 할부 첫 달 청구액, 월평균, 총 수수료와 납부액을 계산해요."><meta property="og:url" content="https://gyesanbang.com/card-installment/"><meta property="og:image" content="https://gyesanbang.com/icon-512.png">
+<link href="/favicon.svg" rel="icon" type="image/svg+xml"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "계산방", "item": "https://gyesanbang.com/"}, {"@type": "ListItem", "position": 2, "name": "카드 할부 계산기", "item": "https://gyesanbang.com/card-installment/"}]}, {"@type": "WebApplication", "name": "카드 할부 계산기 - 월 납부액과 총 할부 수수료", "url": "https://gyesanbang.com/card-installment/", "description": "결제 금액과 할부 기간, 연 수수료율로 카드 할부 첫 달 청구액, 월평균, 총 수수료와 납부액을 계산해요.", "inLanguage": "ko-KR", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}]}</script>
+<link rel="stylesheet" href="/visit-analytics.css?v=2"><script defer src="/visit-analytics.js?v=2"></script><script async="" crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8632409507063180"></script><link rel="stylesheet" href="/assets/gsb.css"><link rel="stylesheet" href="/assets/legacy-tools.css"><link rel="stylesheet" href="/assets/site-compat.css"><link href="/assets/v2-common.css" rel="stylesheet"><meta name="twitter:title" content="카드 할부 계산기 - 월 납부액과 총 할부 수수료 | 계산방"><link href="/assets/mobile-tables-v3.css" rel="stylesheet"></head>
+<body data-page="cardinst" data-tool="card-installment"><header class="site-head"><div class="wrap"><a class="logo" href="/" aria-label="계산방 홈">계산방</a><nav class="menu" aria-label="주 메뉴"><a href="/topics/pay/">월급·세금</a><a href="/topics/leave/">퇴직·실업</a><a href="/topics/loan/">대출·주거</a><a href="/topics/save/">저축·투자</a><a href="/calculators/" aria-current="true">계산기</a></nav></div></header>
+<main><section id="cardinst" class="wrap calc-page"><h1>카드 할부 계산기</h1><p class="intro">카드로 나눠 낼 때 첫 달 청구액, 평균 월 납부액, 총 수수료와 결제액을 미리 확인해요.</p>
+<div class="calc"><div class="calc-out"><section class="result" id="installment-result" aria-live="polite" aria-label="할부 예상 결과">
+  <div class="big">첫 달 약 <span data-result="first">100,000원</span></div>
+  <p class="receipt-context" id="installment-receipt-context">6개월 · 무이자</p>
   <p class="receipt-detail-title">이 금액이 나온 이유</p>
-  <dl class="rows"><dt>평균 월 납부액(원 단위 반올림)</dt><dd data-result="average"></dd><dt>총 수수료</dt><dd data-result="fees"></dd><dt>총 납부액</dt><dd data-result="total"></dd></dl>
+  <dl class="rows"><dt>평균 월 납부액(원 단위 반올림)</dt><dd data-result="average">100,000원</dd><dt>총 수수료</dt><dd data-result="fees">0원</dd><dt>총 납부액</dt><dd data-result="total">600,000원</dd></dl>
   <h3>할부 개월 수를 늘리면?</h3>
   <label for="installment-extra">비교할 추가 기간</label>
   <select id="installment-extra"><option value="1">1개월 더</option><option value="3" selected>3개월 더</option><option value="6">6개월 더</option><option value="12">12개월 더</option></select>
   <div id="installment-term-result"><p>같은 결제 금액으로 비교해요.</p></div>
   <p class="note">같은 연 수수료율로 비교한 예상치예요. 늘린 기간도 무이자이거나 같은 수수료율이 적용되는지는 카드사 조건을 확인하세요.</p>
-  <details><summary>회차별 예상 납부액</summary><div class="shopping-table"><table><caption>월별 원금·수수료와 예상 청구액</caption><thead><tr><th scope="col">회차</th><th scope="col">원금</th><th scope="col">수수료</th><th scope="col">납부액</th></tr></thead><tbody></tbody></table></div></details>
+  <details><summary>회차별 예상 납부액</summary><div class="shopping-table"><div class="calc-mobile-table"><table><caption>월별 원금·수수료와 예상 청구액</caption><thead><tr><th scope="col">회차</th><th scope="col">원금</th><th scope="col">수수료</th><th scope="col">납부액</th></tr></thead><tbody></tbody></table></div></div></details>
 </section>
-<h2>할부 수수료는 어떻게 계산하나요?</h2>
+</div><div class="calc-form"><form id="installment-form" method="dialog">
+  <div class="form">
+    <div class="fr"><label for="installment-amount">카드 결제 금액 (원)</label><div><div class="field v2-number-field"><input id="installment-amount" name="amount" type="text" inputmode="numeric" min="1" max="1000000000" step="1" value="600,000" required data-comma=""><span class="u">원</span></div></div></div>
+    <div class="fr"><label for="installment-months">할부 기간 (개월)</label><div><input id="installment-months" name="months" type="number" inputmode="numeric" min="2" max="36" step="1" value="6" required></div></div>
+    <div class="fr"><label for="installment-mode">할부 방식</label><div><select id="installment-mode" name="mode"><option value="free">무이자 할부</option><option value="paid">유이자 할부</option></select></div></div>
+    <div class="fr"><label for="installment-rate">연 할부 수수료율 (%)</label><div><input id="installment-rate" name="rate" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="예: 12" aria-describedby="installment-rate-help" disabled><p class="note" id="installment-rate-help">유이자를 고른 경우 카드 앱에 표시된 본인 수수료율을 입력하세요.</p></div></div>
+  </div>
+  <div class="btns"><button type="submit" disabled hidden="" aria-hidden="true" tabindex="-1">계산하기</button><button class="gray" type="reset">초기화</button></div>
+</form>
+<p class="warn" id="installment-error" role="alert"></p>
+</div></div><div class="gsb-share-row" aria-label="계산기 공유"><button class="gsb-native-share" type="button" hidden>공유하기</button><button class="gsb-link-copy" type="button">링크 복사</button><span role="status" class="gsb-share-status"></span></div></section><section class="read"><h2>할부 기간별 납부액 비교</h2><p class="note">60만 원을 연 수수료율 15%로 결제한 유이자 할부 예시예요. 무이자라면 수수료는 0원이에요.</p><div class="tbl"><table><thead><tr><th scope="col">할부 기간</th><th scope="col">첫 달 납부액</th><th scope="col">총 수수료</th><th scope="col">평균 월 납부액</th></tr></thead><tbody><tr><th scope="row">3개월</th><td>207,500원</td><td>15,000원</td><td>205,000원</td></tr><tr><th scope="row">6개월</th><td>107,500원</td><td>26,250원</td><td>104,375원</td></tr><tr><th scope="row">12개월</th><td>57,500원</td><td>48,750원</td><td>54,063원</td></tr></tbody></table></div><h2>할부 수수료는 어떻게 계산하나요?</h2>
 <p>원금을 개월 수만큼 나눠요. 유이자 할부는 각 회차 시작 시점의 남은 원금에 연 수수료율을 12로 나눈 값을 곱해 수수료를 추정해요. 원금이 줄면 수수료도 줄어요.</p>
 <p>예를 들어 60만 원을 6개월 무이자로 결제하면 매달 10만 원이에요. 연 12% 유이자로 계산하면 첫 달은 약 10만 6천 원, 수수료 합계는 약 2만 1천 원, 총 납부액은 약 62만 1천 원이에요.</p>
 <p class="note">실제로는 카드사가 이용일수, 결제일, 원 단위 처리 기준 등을 적용하므로 청구액이 달라질 수 있어요. 부분무이자, 포인트, 카드사 혜택은 반영하지 않아요. 무이자 적용 여부와 수수료율은 결제 전에 확인하세요. <a href="https://customer.crefia.or.kr/common/forward.xx?url=%2Fcustomer%2Fguard%2FguardCreditcardUseGuide4">여신금융협회 할부 안내</a></p>
-<p class="note">금액과 수수료율은 이 브라우저에서만 계산하고 저장하지 않아요.</p><noscript><p>계산하려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript><h2>함께 쓰는 계산기</h2><div class="flow-related"><a href="../shopping-budget/">구매 예산 계산기</a></div></section><details class="tool-explainer" hidden><summary>계산 방법·사용 안내</summary><div class="sb" id="sb"></div></details>
+<p class="note">금액과 수수료율은 이 브라우저에서만 계산하고 저장하지 않아요.</p><noscript><p>계산하려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript><h2>함께 쓰는 계산기</h2><div class="flow-related"><a href="/loan-repayment/">대출 이자·상환 계산기</a><a href="/interest-rate/">예·적금 계산기</a><a href="/compound-interest/">복리 계산기</a></div><details class="tool-explainer" hidden><summary>계산 방법·사용 안내</summary><div class="sb" id="sb"></div></details>
 
 <section class="panel ad-reading" aria-labelledby="ad-reading-case"><h2 id="ad-reading-case">기존 카드 결제액도 내 월예산에 들어가요</h2><p>이번 달 새 할부로 쓸 수 있는 돈이 15만 원이라고 해 볼게요. 이미 다음 달에 청구될 고정 카드대금이 6만 원이라면, 새 할부에 남는 예산은 9만 원이에요. 계산기에는 결제금액과 수수료율을 입력한 뒤 먼저 첫 달 납부액이 그 9만 원을 넘는지 확인해요.</p>
-<div class="manual-content-ad" aria-label="광고" data-placement="in-content"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8632409507063180" data-ad-slot="8338607598" data-ad-format="horizontal" data-full-width-responsive="false"></ins><script>(window.adsbygoogle = window.adsbygoogle || []).push({});</script></div>
 <h2>무이자가 아니면 첫 달과 평균을 따로 보기</h2><p>원금이 나눠서 갚아지는 유이자 할부는 초기 회차의 수수료가 더 클 수 있어요. 평균만 예산에 맞는다고 여유가 생기는 것은 아니에요. 예를 들어 60만 원 6개월을 전기간 무이자로 쓰면 각 회차 원금이 10만 원이라 위 예산 9만 원을 이미 넘어요. 무이자를 유이자로 전환해도 이 문제가 해결되지 않으므로 별도의 결제 한도부터 다시 보는 편이 안전해요.</p></section>
-<div class="manual-content-ad" aria-label="광고" data-placement="after-content"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8632409507063180" data-ad-slot="8338607598" data-ad-format="horizontal" data-full-width-responsive="false"></ins><script>(window.adsbygoogle = window.adsbygoogle || []).push({});</script></div>
-</main></div>
-<footer><div class="wrap"><p class="footer-note footer-links"><a class="tool-feedback-link" href="../contact/?tool=card-installment#feedback">이 도구 의견 보내기</a></p><nav class="footer-links" aria-label="사이트 하단">
-<a href="../about/">운영자 소개</a>
-<a href="../updates/">개선 내역</a>
-<a href="../privacy/">개인정보처리방침</a>
-<a href="../terms/">이용약관</a>
-<a href="../contact/">문의하기</a>
-
-<a href="../#tools">전체 도구</a>
-</nav><p class="footer-note">계산은 참고용이에요. 실제 임금·금융 비용 등은 계약과 적용 기준을 확인해 주세요.</p></div></footer></body></html>
+<section class="more"><h2>관련 글</h2><a href="/money/installment-cost/">120만 원 결제, 6개월과 12개월 할부 중 어떤 차이가 날까요?</a><a href="/money/loan-repayment-methods/">원리금균등과 원금균등, 이자가 얼마나 다를까</a></section><section class="src"><b>기준</b><p><a href="https://www.crefia.or.kr/">여신금융협회</a></p></section></section></main><footer class="site-foot">
+  <div class="wrap">
+    <nav class="footer-links" aria-label="사이트 안내">
+      <a href="/money/">전체 글</a>
+      <a href="/about/">운영자 소개</a>
+      <a href="/contact/">문의하기</a>
+      <a href="/privacy/">개인정보처리방침</a>
+      <a href="/terms/">이용약관</a>
+    </nav>
+    <div class="foot-contact"><strong>협업·제휴 문의</strong><a href="mailto:usyj5402+gyesanbang@gmail.com">usyj5402+gyesanbang@gmail.com</a><button type="button" data-copy="usyj5402+gyesanbang@gmail.com">주소 복사</button></div>
+    <p>계산 결과는 참고용이에요. 실제 금액은 계약과 공식 기준을 확인해 주세요.</p>
+  </div>
+</footer><script defer src="/assets/rates.js"></script>
+<script defer src="/assets/gsb.js"></script>
+<script defer src="/assets/legacy-calculators.js"></script>
+<script defer src="/assets/installment.js"></script><script src="/assets/v2-common.js" defer></script><script src="/assets/mobile-tables-v3.js" defer></script></body></html>

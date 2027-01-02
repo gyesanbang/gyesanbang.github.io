@@ -1,0 +1,57 @@
+/* Merged calculators: same-page details, no embedded frames. */
+.merged-tool{width:100%;padding-top:0;padding-bottom:28px;scroll-margin-top:16px}
+.merged-tool summary{font-weight:700;cursor:pointer;font-size:clamp(20px,3vw,25px);padding:16px 0;border-bottom:1px solid var(--line);line-height:1.45}
+.merged-tool[open] summary{margin-bottom:12px}
+.merged-guide{margin:12px 0 18px;line-height:1.7}
+.merged-tool .calc{width:100%}
+.merged-tool .calc-out,.merged-tool .calc-form{flex-basis:350px}
+.monthly-choice{scroll-margin-top:16px}
+.monthly-grid{display:grid;gap:10px}
+.sev-advanced summary{cursor:pointer;font-weight:600;margin-bottom:8px}
+.sev-advanced>div{margin-bottom:10px}
+.calc-page :is(.calc-form,.flow-panel) input[data-comma]{text-align:right}
+.calc-page .calc-form .fr>.field{border:1px solid #767676;padding:0 12px;gap:8px}
+.calc-page .calc-form .fr>.field>input[data-comma],.calc-page .flow-panel label>.field>input[data-comma]{border:0;padding:0;margin:0;min-height:50px;background:transparent;}
+.calc-page .flow-panel label>.field{font-weight:400}
+.cash-inline{min-width:0;width:100%;max-width:100%;overflow:hidden}
+.cash-inline .cash-layout,.cash-inline .cash-inline-form,.cash-inline .cash-inline-output{min-width:0}
+.cash-inline .cash-inline-output{padding-bottom:20px;margin-bottom:22px;border-bottom:2px solid var(--ink)}
+.cash-inline #cash-needed{font-size:clamp(24px,5vw,32px);overflow-wrap:anywhere}
+.cash-inline .cash-fields{border:1px solid #d9b5b0;padding:12px;margin:14px 0;min-width:0}
+.cash-inline legend{font-weight:700}
+.cash-inline .cash-grid,.cash-inline .cash-event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cash-inline label,.cash-inline fieldset,.cash-inline .cash-event-grid>label{min-width:0}
+.cash-inline .field{max-width:none;min-width:0}
+.cash-inline .field input{font-size:19px;text-align:right;min-width:0}
+.cash-inline input[type=text]:not([data-comma]){width:100%;min-height:48px;border:1px solid var(--ink);padding:8px;font:inherit}
+.cash-inline .calc-mobile-table{overflow-x:auto;max-width:100%}
+.cash-inline .calc-mobile-table table{min-width:595px}
+.cash-inline .calc-mobile-table th,.cash-inline .calc-mobile-table td{font-size:14px;white-space:nowrap;padding:7px}
+.cash-inline .cash-event{margin:8px 0;border:1px solid #d9b5b0;padding:12px;min-width:0}
+.cash-inline .cash-event[hidden],.cash-inline [hidden]{display:none!important}
+.cash-inline .cash-addline,.cash-inline .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.cash-inline button{min-height:44px;max-width:100%;margin-top:8px;white-space:normal}
+.cash-inline .cash-order{margin-top:16px}
+.cash-inline .cash-order select{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:640px){.cash-inline .cash-grid,.cash-inline .cash-event-grid{grid-template-columns:minmax(0,1fr)}.cash-inline .cash-fields{padding:9px}.cash-inline .cash-event{padding:9px}.merged-tool .calc{flex-direction:column}}
+
+/* Show wage statement differences as result rows rather than stacked headings. */
+#wage .paycheck-results{border:2px solid var(--ink);background:var(--ink);color:#fff;min-width:0;padding:clamp(16px,3vw,26px);overflow-wrap:normal}
+#wage .paycheck-basis{margin:0;padding:0 0 14px;border-bottom:1px solid #5a5a5a;font-size:15px;line-height:1.65;color:#eee}
+#wage .paycheck-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:10px;row-gap:4px;padding:14px 0;border-bottom:1px solid #5a5a5a;min-width:0}
+#wage .paycheck-card h3{margin:0;font-size:16px;font-weight:600;line-height:1.5;min-width:0}
+#wage .paycheck-card strong{margin:0;text-align:right;white-space:nowrap;font-size:clamp(17px,3.5vw,22px);font-weight:700;line-height:1.5}
+#wage .paycheck-card p{grid-column:1/-1;margin:0;font-size:14px;line-height:1.6;color:#ddd;overflow-wrap:anywhere}
+#wage .paycheck-next{grid-template-columns:minmax(0,1fr);border-bottom:0;padding-bottom:0}
+#wage .paycheck-next ul{margin:0;padding-left:20px;font-size:15px;line-height:1.7}
+#wage .paycheck-next li+li{margin-top:6px}
+#wage .paycheck-results>.warn{margin:0;color:#fff}
+#wage>.merged-tool{margin:0 0 20px;padding-bottom:14px}
+/* Keep merged tools immediately after the primary share controls without a section-sized gap. */
+.calc-page:has(>.gsb-share-row):has(+details.merged-tool){padding-bottom:0}
+main>details.merged-tool + details.merged-tool{padding-top:0;padding-bottom:12px}
+
+/* Separate the last expandable calculator from the next content heading. */
+main>details.merged-tool:has(+section.read){padding-bottom:40px}
+#wage>details.merged-tool:has(+h2#paycheck){margin-bottom:0;padding-bottom:0}
+#wage>details.merged-tool+h2#paycheck{margin-top:40px}
