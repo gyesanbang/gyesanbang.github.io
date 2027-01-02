@@ -58,11 +58,14 @@ test('loan budget counts qualifying months, with principal included at maturity'
 });
 
 test('merged severance calculator gives equivalent results for the same totals and uses higher ordinary wage',()=>{
- const f=vm.runInNewContext(excerpt('function sev(v){','var bf=')+';sev',vm.createContext({f:n=>String(Math.round(n))}));
- const common={bonus:0,leave:0,svc:1095,ord:0};
+ const f=vm.runInNewContext(excerpt('function sev(v){','var bf=')+';sev',vm.createContext({f:n=>String(Math.round(n)),usableNumber:(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max,badRule:title=>({big:title,rows:[]})}));
+ const common={bonus:0,leave:0,svc:1095,ord:0,fixed:0,hours:209,day:8};
  const total=f({...common,pm:0,p3:7500000,pd:92});
  const monthly=f({...common,pm:1,a1:2500000,a2:2200000,a3:2800000,d1:31,d2:30,d3:31});
  assert.equal(total.big,'예상 퇴직금 7336957');assert.equal(total.big,monthly.big);
+ const dates={...common,pm:2,start:new Date('2024-01-01T00:00:00'),lastDay:new Date('2026-12-31T00:00:00'),pay:2500000,fixed:2500000};
+ assert.equal(f(dates).big,'예상 퇴직금 8620305');
+ const short=f({...dates,lastDay:new Date('2024-12-30T00:00:00')}); assert.equal(short.big,'예상 퇴직금 0원'); assert.match(short.warn,/1년 미만/);
  assert.equal(f({...common,pm:0,p3:7500000,pd:92,ord:100000}).big,'예상 퇴직금 9000000');
  assert.match(f({...common,pm:0,p3:7500000,pd:0}).big,/확인/);
  assert.match(f({...common,pm:1,a1:2500000,a2:2200000,a3:2800000,d1:0,d2:30,d3:31}).big,/확인/);
@@ -140,6 +143,7 @@ test('maternity distinguishes employer top-up and 60/75-day paid periods, includ
  const {maternityRule:f}=labor();
  const v={pay:3e6,tw:90,co:0,eligible:1,cap:22e5,flo:2156880};
  assert.match(f(v).big,/8,200,000원/);
+ assert.match(f({...v,cap:2250000,flo:2236300}).big,/8,250,000원/);
  assert.equal(f(v).rows[4][1],'1,600,000원');
  assert.match(f({...v,tw:100}).big,/8,933,333원/);
  assert.match(f({...v,tw:120}).big,/10,800,000원/);
@@ -152,10 +156,12 @@ test('insurance changes rate and bases independently and keeps unconfirmed half-
  const {insuranceRule:f,insuranceDefault:d,insurancePeriods:p}=labor();
  assert.deepEqual(['2026-06-30','2026-07-01','2027-01-01','2027-07-01'].map(d),[0,1,2,3]);
  const calc=(period,pay)=>f({...p[period],period,pay});
- assert.equal(calc(0,8000000).rows[1][1],'302,575원');
- assert.equal(calc(1,8000000).rows[1][1],'313,025원');
+ assert.equal(calc(0,8000000).rows[1][1],'302,570원');
+ assert.equal(calc(1,8000000).rows[1][1],'313,020원');
  assert.equal(calc(2,8000000).rows[1][1],'329,500원');
  assert.match(calc(2,3000000).warn,/2026년 고시/);
+ assert.equal(calc(1,3000000).rows[4][1],'27,000원'); assert.equal(calc(2,3000000).rows[4][1],'30,000원');
+ for(const [annual,diff] of [[40000000,11820],[60000000,18110]]){const pay=annual/12-200000,amount=x=>Number(x.big.replace(/[^0-9]/g,''));assert.equal(amount(calc(2,pay))-amount(calc(1,pay)),diff)}
  assert.match(calc(3,3000000).big,/요율만/);
  assert.equal(calc(1,200000).rows[2][1],'10,080원');
  assert.equal(calc(1,200000000).rows[2][1],'4,591,740원');
@@ -176,7 +182,7 @@ function crossToolAudit(){
  const fx=excerpt('function fxValues(','async function fxLoad(');
  const military=excerpt('function militaryServiceResult(','function runGen(');
  return vm.runInNewContext(defs+sev+block+loan+fx+military+';({L,annualRule,annualPeriod,jobBenefitRule,uiLimits,overtimeRule,generalInputIssue,fxValues,ecbRate})',
-  {f:n=>Math.round(n).toLocaleString('ko-KR')+'원',statutoryWage:10320,wageYear:'2026',koreaDay:'2026-12-04',wageText:n=>String(n)});
+  {f:n=>Math.round(n).toLocaleString('ko-KR')+'원',statutoryWage:10320,statutoryWages:{2026:10320,2027:10700},wageYear:'2026',koreaDay:'2026-12-04',wageText:n=>String(n)});
 }
 test('annual leave distinguishes last day of exactly one year, attendance, and 15-hour eligibility',()=>{
  const {annualRule:f,annualPeriod:p}=crossToolAudit(), dt=s=>new Date(s+'T00:00:00');
@@ -195,6 +201,9 @@ test('job benefit applies verified hours and year and never silently inverts an 
  assert.match(f(v).big,/3,962,880원/);
  assert.match(f({...v,uh:8}).big,/7,925,760원/);
  assert.match(f({...v,uy:2025,avg:200000}).big,/7,920,000원/);
+ assert.match(f({...v,uy:2027,uh:8}).big,/8,217,600원/);
+ assert.equal(f({...v,uy:2027,uh:8,avg:200000}).rows[3][1],'70,568원');
+ assert.equal(f({...v,uy:2026,uh:8,avg:200000}).rows[3][1],'68,100원');
  assert.match(f({...v,uy:0,cap:NaN,floor:NaN}).big,/확인/);
  assert.match(f({...v,uy:0,cap:50000,floor:60000}).big,/확인/);
 });

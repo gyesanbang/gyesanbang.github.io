@@ -22,8 +22,8 @@ test('benefits keep annual example limits and the unemployment base visible and 
  assert.match(unemployment,/for="f_avg">1일 기초임금일액/);
  const estimate=vm.runInNewContext(part('function uiLimits(', 'function overtimeRule(')+';jobBenefitRule',{f:x=>String(Math.round(x)),usableNumber:(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max});
  assert.equal(estimate({avg:120000,age:0,ins:0,uy:2026,uh:8}).rows.find(([label])=>label==='1일 구직급여')[1],'68100');
- assert.match(app,/'flo','본인에게 적용될 하한 \(30일 기준\)',2156880/);
- assert.match(file('maternity-leave-pay/index.html'),/2026년 주 40시간 예시/);
+ assert.match(app,/'flo','본인에게 적용될 하한 \(30일 기준\)',2236300/);
+ assert.match(file('maternity-leave-pay/index.html'),/2027년 상한 225만 원/);
 });
 test('advertising component excluded on file tools and legal pages without altering homepage verification',()=>{
  for(const path of ['scan-converter','image-converter','pdf-converter','about','privacy','contact','terms','labor-contract']){
